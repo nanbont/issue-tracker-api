@@ -1,4 +1,7 @@
 const express = require('express');
+const helmet = require('helmet');
+const cors = require('cors');
+const mongoSanitize = require('express-mongo-sanitize');
 const morgan = require('morgan');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const buildContainer = require('./container');
@@ -6,8 +9,11 @@ const createRoutes = require('./routes');
 
 function createApp() {
   const app = express();
+  app.use(helmet());
+  app.use(cors());
 
   app.use(express.json({ limit: '100kb' }));
+  app.use(mongoSanitize());
 
 
   if (process.env.NODE_ENV !== 'test') {
