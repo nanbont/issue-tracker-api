@@ -6,6 +6,7 @@ const morgan = require('morgan');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const buildContainer = require('./container');
 const createRoutes = require('./routes');
+const path = require('path');
 
 function createApp() {
   const app = express();
@@ -21,6 +22,8 @@ function createApp() {
   }
 
  
+    app.use(express.static(path.join(__dirname, '..', 'public')));
+
   app.get('/api/health', function health(req, res) {
     res.json({ status: 'ok', uptime: process.uptime() });
   });
