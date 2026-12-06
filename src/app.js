@@ -7,9 +7,17 @@ const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const buildContainer = require('./container');
 const createRoutes = require('./routes');
 const path = require('path');
-
+const swaggerUi = require('swagger-ui-express');
+const YAML = require('yamljs');
 function createApp() {
   const app = express();
+
+    const openapi = YAML.load(path.join(__dirname, 'docs', 'openapi.yaml'));
+  app.use('/api/docs', helmet({ contentSecurityPolicy: false }), swaggerUi.serve, swaggerUi.setup(openapi, { customSiteTitle: 'Issue Tracker API' }));
+  app.get('/api/openapi.json', function openapiJson(req, res) {
+    res.json(openapi);
+  });
+
   app.use(helmet());
   app.use(cors());
 

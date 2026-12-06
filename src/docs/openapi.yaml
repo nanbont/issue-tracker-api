@@ -1,0 +1,440 @@
+openapi: 3.0.3
+info:
+  title: Issue and Task Tracking System API
+  version: 1.0.0
+  description: |
+    REST API for projects, issues, comments and labels (Node.js + Express + MongoDB).
+
+    **Authentication:** call `POST /auth/register` or `POST /auth/login`, copy the returned `token` and click
+    **Authorize** (Bearer token). Roles: `member`, `project_manager`, `admin`.
+
+    **Errors** always have the shape `{ "status": "error", "message": "...", "details": [...] }`.
+servers:
+  - url: /api
+tags:
+  - name: Auth
+  - name: Projects
+  - name: Labels
+  - name: Issues
+  - name: Comments
+  - name: Users (admin)
+security:
+  - bearerAuth: []
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Create an account (role is always `member`)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterInput' }
+      responses:
+        '201': { description: Account created, content: { application/json: { schema: { $ref: '#/components/schemas/AuthResult' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { description: E-mail already registered, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in and receive a JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginInput' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AuthResult' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Log out (revokes the current token)
+      responses:
+        '200': { description: Logged out }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Current user
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /projects:
+    get:
+      tags: [Projects]
+      summary: List projects the user participates in (admins see all)
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: Search in project name }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Projects]
+      summary: Create a project (project_manager or admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectInput' }
+      responses:
+        '201': { description: Created }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Project key already used }
+  /projects/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [Projects]
+      summary: Get one project (with populated owner and members)
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Projects]
+      summary: Update a project (owner manager or admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { name: { type: string }, description: { type: string } } }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Projects]
+      summary: Delete a project and cascade to its issues, comments and labels
+      responses:
+        '204': { description: Deleted }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /projects/{id}/members:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [Projects]
+      summary: Add a member to the project (owner manager or admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [userId], properties: { userId: { type: string } } }
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /projects/{id}/members/{userId}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+      - { name: userId, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [Projects]
+      summary: Remove a member (their issues in the project become unassigned)
+      responses:
+        '200': { description: OK }
+        '400': { description: The owner cannot be removed }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /projects/{projectId}/labels:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
+    get:
+      tags: [Labels]
+      summary: List the labels of a project
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Labels]
+      summary: Create a label (owner manager or admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LabelInput' }
+      responses:
+        '201': { description: Created }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Label already exists in this project }
+  /labels/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    patch:
+      tags: [Labels]
+      summary: Update a label
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LabelInput' }
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Labels]
+      summary: Delete a label (removed from all issues)
+      responses:
+        '204': { description: Deleted }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /issues:
+    get:
+      tags: [Issues]
+      summary: Search and filter issues across the projects the user can see
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [open, in_progress, resolved, closed] } }
+        - { name: priority, in: query, schema: { type: string, enum: [low, medium, high, critical] } }
+        - { name: label, in: query, schema: { type: string }, description: Label id or label name }
+        - { name: assignee, in: query, schema: { type: string }, description: 'User id, `me` or `unassigned`' }
+        - { name: project, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string }, description: Free-text search in title and description }
+        - { name: sort, in: query, schema: { type: string, enum: [createdAt, -createdAt, updatedAt, -updatedAt], default: -createdAt } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /projects/{projectId}/issues:
+    parameters: [ { $ref: '#/components/parameters/ProjectId' } ]
+    get:
+      tags: [Issues]
+      summary: Issues of one project (relationship endpoint; same filters as GET /issues)
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: label, in: query, schema: { type: string } }
+        - { name: assignee, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Issues]
+      summary: Report an issue (any project member). priority/status/assignee are manager-only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IssueInput' }
+      responses:
+        '201': { description: Created }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /issues/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [Issues]
+      summary: Get one issue (populated reporter, assignee, labels, project)
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Issues]
+      summary: Update an issue. Reporter edits text/labels; the project manager also changes status, priority and assignee.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IssueInput' }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Issues]
+      summary: Same behaviour as PATCH (partial update)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IssueInput' }
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      tags: [Issues]
+      summary: Delete an issue (reporter, owner manager or admin)
+      responses:
+        '204': { description: Deleted }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /issues/{id}/attachments:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      tags: [Issues]
+      summary: Add attachment METADATA (no file upload)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename, url]
+              properties:
+                filename: { type: string }
+                url: { type: string, format: uri }
+                mimeType: { type: string }
+                size: { type: integer }
+      responses:
+        '201': { description: Added }
+        '400': { $ref: '#/components/responses/ValidationError' }
+  /issues/{id}/attachments/{attachmentId}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+      - { name: attachmentId, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [Issues]
+      summary: Remove attachment metadata
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /issues/{issueId}/comments:
+    parameters: [ { name: issueId, in: path, required: true, schema: { type: string } } ]
+    get:
+      tags: [Comments]
+      summary: Comments of an issue (oldest first, paginated)
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Comments]
+      summary: Comment on an issue (any project member)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [body], properties: { body: { type: string, maxLength: 2000 } } }
+      responses:
+        '201': { description: Created }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /comments/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    patch:
+      tags: [Comments]
+      summary: Edit a comment (author only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [body], properties: { body: { type: string } } }
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Comments]
+      summary: Delete a comment (author, owner manager or admin)
+      responses:
+        '204': { description: Deleted }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /users:
+    get:
+      tags: [Users (admin)]
+      summary: List users (admin, project_manager)
+      parameters:
+        - { name: role, in: query, schema: { type: string, enum: [member, project_manager, admin] } }
+        - { name: q, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /users/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      tags: [Users (admin)]
+      summary: Get a user (admin, project_manager)
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Users (admin)]
+      summary: Change name or role (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { name: { type: string }, role: { type: string, enum: [member, project_manager, admin] } } }
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      tags: [Users (admin)]
+      summary: Delete a user (admin only; not yourself, not owners of projects)
+      responses:
+        '204': { description: Deleted }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: User still owns projects / last admin }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, example: 64b7f0f0f0f0f0f0f0f0f0f0 } }
+    ProjectId: { name: projectId, in: path, required: true, schema: { type: string } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+  responses:
+    ValidationError: { description: Validation failed (400), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unauthorized: { description: Missing, invalid or revoked token (401), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: Authenticated but not allowed (403), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: Resource not found or not visible (404), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  schemas:
+    Error:
+      type: object
+      properties:
+        status: { type: string, example: error }
+        message: { type: string }
+        details: { type: array, items: { type: object, properties: { field: { type: string }, message: { type: string } } } }
+    RegisterInput:
+      type: object
+      required: [name, email, password]
+      properties:
+        name: { type: string, example: Sara }
+        email: { type: string, format: email, example: sara@example.com }
+        password: { type: string, minLength: 8, example: Secret123, description: At least one letter and one digit }
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, example: adonai@example.com }
+        password: { type: string, example: Password123 }
+    AuthResult:
+      type: object
+      properties:
+        user: { type: object }
+        token: { type: string }
+    ProjectInput:
+      type: object
+      required: [name, key]
+      properties:
+        name: { type: string, example: Website Redesign }
+        key: { type: string, example: WEB, description: 2-10 characters A-Z/0-9 }
+        description: { type: string }
+    LabelInput:
+      type: object
+      properties:
+        name: { type: string, example: bug }
+        color: { type: string, example: '#d73a4a' }
+    IssueInput:
+      type: object
+      properties:
+        title: { type: string, example: Login button misaligned }
+        description: { type: string }
+        labels: { type: array, items: { type: string }, description: Label ids of the same project }
+        priority: { type: string, enum: [low, medium, high, critical], description: Manager only }
+        status: { type: string, enum: [open, in_progress, resolved, closed], description: Manager only }
+        assignee: { type: string, nullable: true, description: Project member id; manager only }
