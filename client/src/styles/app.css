@@ -183,3 +183,5 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; }
 }
+
+.form-error { color: var(--danger); }
