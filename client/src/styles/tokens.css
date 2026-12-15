@@ -1,0 +1,41 @@
+/* Design tokens: every color, font and size the app uses, in one place.
+   Change a value here and the whole app follows. */
+:root {
+  /* Base palette */
+  --ink: #1c2541;        /* top bar, headings, body text */
+  --paper: #eef2f6;      /* page background (cool grey-blue, like a whiteboard) */
+  --surface: #ffffff;    /* panels and list rows */
+  --line: #c9d2de;       /* borders */
+  --muted: #5a6478;      /* secondary text */
+  --marker: #f5c518;     /* highlighter yellow: main buttons and keyboard focus */
+
+  /* Status colors: the colored left edge on every issue */
+  --status-open: #2f6fde;
+  --status-in_progress: #c77c02;
+  --status-resolved: #1e8e5a;
+  --status-closed: #6b7686;
+
+  /* Priority */
+  --priority-critical: #c8323c;
+  --danger: #b4232c;
+
+  /* Type */
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-2xl: 2.5rem;
+
+  /* Space and shape */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --edge: 6px;           /* width of the status edge */
+}
