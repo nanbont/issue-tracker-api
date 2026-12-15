@@ -1,9 +1,17 @@
 // The frame around every page after login: the top bar,
 // and an <Outlet /> where the current page is drawn.
-import { NavLink, Outlet, Link } from 'react-router-dom';
-import { currentUser } from '../data/sampleData.js';
+import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext.jsx';
 
 export default function Layout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    await logout();
+    navigate('/login', { replace: true });
+  }
+
   return (
     <div className="shell">
       <header className="topbar">
@@ -13,9 +21,9 @@ export default function Layout() {
           <NavLink to="/issues/new">New issue</NavLink>
         </nav>
         <div className="topbar-user">
-          <span className="avatar" aria-hidden="true">{initials(currentUser.name)}</span>
-          <span className="topbar-user-name">{currentUser.name}</span>
-          <Link to="/login" className="topbar-logout">Log out</Link>
+          <span className="avatar" aria-hidden="true">{initials(user.name)}</span>
+          <span className="topbar-user-name">{user.name}</span>
+          <button type="button" className="topbar-logout" onClick={handleLogout}>Log out</button>
         </div>
       </header>
       <main className="page">

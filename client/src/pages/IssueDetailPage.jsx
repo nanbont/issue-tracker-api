@@ -1,7 +1,8 @@
 // One issue with its description, comments and details.
-// Day 2: GET /api/issues/:id and GET /api/issues/:id/comments
+// Data comes from GET /api/issues/:id and GET /api/issues/:issueId/comments
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { issues, comments } from '../data/sampleData.js';
+import { getIssue, listComments } from '../api/client.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import PriorityMeter from '../components/PriorityMeter.jsx';
 import LabelChip from '../components/LabelChip.jsx';
@@ -13,9 +14,37 @@ function formatDate(iso) {
 
 export default function IssueDetailPage() {
   const { id } = useParams(); // the :id part of the URL
-  const issue = issues.find((i) => i._id === id);
+  const [issue, setIssue] = useState(null);
+  const [issueComments, setIssueComments] = useState([]);
+  const [error, setError] = useState(null);
 
-  if (!issue) {
+  // Ask for the issue and its comments at the same time (Promise.all),
+  // then show the page once both answers are back.
+  useEffect(() => {
+    let cancelled = false;
+    setIssue(null);
+    setError(null);
+    Promise.all([getIssue(id), listComments(id)])
+      .then(([issueBody, commentsBody]) => {
+        if (cancelled) return;
+        setIssue(issueBody.data);
+        setIssueComments(commentsBody.data);
+      })
+      .catch((err) => { if (!cancelled) setError(err); });
+    return () => { cancelled = true; };
+  }, [id]);
+
+  if (error && error.status !== 404 && error.status !== 400) {
+    return <p className="form-error" role="alert">Could not load this issue: {error.message}</p>;
+  }
+
+  if (!issue && !error) {
+    return <p className="loading">Loading issue…</p>;
+  }
+
+  // The backend answers 404 both when the issue does not exist and when
+  // you are not in its project, so it never leaks that a hidden issue exists.
+  if (error) {
     return (
       <div className="empty">
         <p>This issue does not exist, or you are not a member of its project.</p>
@@ -23,8 +52,6 @@ export default function IssueDetailPage() {
       </div>
     );
   }
-
-  const issueComments = comments.filter((c) => c.issue === issue._id);
 
   return (
     <article className={`detail edge-${issue.status}`}>
@@ -49,6 +76,7 @@ export default function IssueDetailPage() {
 
           <section className="panel">
             <h2>Comments ({issueComments.length})</h2>
+            {issueComments.length === 0 && <p className="muted">No comments yet.</p>}
             <ol className="comments">
               {issueComments.map((c) => (
                 <li key={c._id} className="comment">

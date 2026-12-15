@@ -2,6 +2,7 @@
 // It works like the route files in the backend, but in the browser.
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
+import RequireAuth from './auth/RequireAuth.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import IssueListPage from './pages/IssueListPage.jsx';
 import IssueDetailPage from './pages/IssueDetailPage.jsx';
@@ -13,8 +14,8 @@ export default function App() {
       {/* The login page has no top bar, so it sits outside the Layout */}
       <Route path="/login" element={<LoginPage />} />
 
-      {/* Every page inside here gets the top bar from Layout */}
-      <Route element={<Layout />}>
+      {/* Every page inside here needs a login, and gets the top bar from Layout */}
+      <Route element={<RequireAuth><Layout /></RequireAuth>}>
         <Route path="/" element={<Navigate to="/issues" replace />} />
         <Route path="/issues" element={<IssueListPage />} />
         <Route path="/issues/new" element={<IssueFormPage mode="create" />} />

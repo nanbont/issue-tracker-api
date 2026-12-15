@@ -1,9 +1,13 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { apiRequest, saveToken } from '../api/client.js';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext.jsx';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user, login } = useAuth();
+  // after login, go back to the page you asked for (or the issue list)
+  const goTo = (location.state && location.state.from) || '/issues';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -22,17 +26,18 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      const data = await apiRequest('/auth/login', {
-        method: 'POST',
-        body: { email: email, password: password },
-      });
-      saveToken(data.token);
-      navigate('/issues');
+      await login(email, password);
+      navigate(goTo, { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
+  }
+
+  // already logged in? no need to see this page
+  if (user) {
+    return <Navigate to="/issues" replace />;
   }
 
   return (

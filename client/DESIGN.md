@@ -21,8 +21,9 @@ npm install      # only the first time
 npm run dev      # then open http://localhost:5173
 ```
 
-On day 1 the screens use **fake sample data** (`src/data/sampleData.js`), so the backend does not even need to be running yet.
-The fake data has exactly the same field names as our Mongoose models, so on day 2 we only swap where the data comes from.
+Since day 2 the login, issue list and issue detail use the **real backend**, so MongoDB and the backend must be running
+(and `npm run seed` gives you the test accounts, password `Password123`).
+The create/edit form still uses the fake data in `src/data/sampleData.js` until day 3.
 
 ## The screens and the API each one will use
 
@@ -103,7 +104,9 @@ client/
   src/main.jsx            starting point: loads fonts and styles, starts React
   src/App.jsx             which URL shows which page
   src/api/client.js       apiRequest() helper that sends the token (used from day 2)
-  src/data/sampleData.js  fake data for day 1
+  src/auth/               AuthContext (who is logged in) and RequireAuth (the login guard)
+  src/constants.js        status and priority lists, same as the backend
+  src/data/sampleData.js  fake data, now only used by the create/edit form until day 3
   src/components/         small reusable pieces: top bar, status badge, priority bars, label chip
   src/pages/              one file per screen
   src/styles/             tokens.css (design values) and app.css (layout)
@@ -111,5 +114,18 @@ client/
 
 ## What comes next
 
-- **Day 2:** real login, project picker, issue list with filters and paging, issue detail, all from the API.
-- **Day 3:** create, edit and delete issues, comments, log out, error and empty messages, README.
+- **Day 2 (done):** real login (with a clear error for a wrong password), staying logged in after a page reload, a guard that
+  sends you to login when you are signed out, log out, project picker, issue list with status/priority/search filters and
+  pages of 10, issue detail with its comments.
+- **Day 3:** create, edit and delete issues, posting comments, README, and putting the app online for a demo link.
+
+## Day 2: how login works (in simple steps)
+
+1. You type e-mail and password; `AuthContext` sends them to `POST /api/auth/login`.
+2. The backend answers with `{ user, token }`. We save the token in `localStorage` and keep the user in React state.
+3. Every later request sends `Authorization: Bearer <token>` (see `src/api/client.js`).
+4. When you reload the page, `AuthContext` finds the saved token and asks `GET /api/auth/me` who you are.
+5. `RequireAuth` wraps every page except login: no user means it redirects you to `/login`.
+6. Log out calls `POST /api/auth/logout` (the backend revokes the token) and deletes it from `localStorage`.
+
+The list filters live in the URL (`/issues?project=...&status=open&page=2`), so Back and copied links keep them.

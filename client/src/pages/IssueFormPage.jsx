@@ -2,7 +2,9 @@
 // Day 2/3: create = POST /api/projects/:projectId/issues, edit = PATCH /api/issues/:id
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { issues, projects, people, labels, STATUSES, PRIORITIES } from '../data/sampleData.js';
+// Day 3 connects this form to the API. Until then it still uses the sample data.
+import { issues, projects, people, labels } from '../data/sampleData.js';
+import { STATUSES, PRIORITIES } from '../constants.js';
 import { STATUS_TEXT } from '../components/StatusBadge.jsx';
 import { PRIORITY_TEXT } from '../components/PriorityMeter.jsx';
 

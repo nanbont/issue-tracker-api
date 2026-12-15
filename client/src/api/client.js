@@ -47,3 +47,47 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
   }
   return data;
 }
+
+// ---------- Small named helpers, one per backend endpoint ----------
+// They make the pages easier to read: getIssue(id) instead of apiRequest(`/issues/${id}`).
+
+// Turns { status: 'open', q: '' } into "?status=open" (empty values are skipped).
+function toQuery(params = {}) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') {
+      query.set(key, value);
+    }
+  }
+  const text = query.toString();
+  return text ? `?${text}` : '';
+}
+
+export function login(email, password) {
+  return apiRequest('/auth/login', { method: 'POST', body: { email, password } });
+}
+
+export function getMe() {
+  return apiRequest('/auth/me');
+}
+
+export function logout() {
+  return apiRequest('/auth/logout', { method: 'POST' });
+}
+
+export function listProjects() {
+  return apiRequest(`/projects${toQuery({ limit: 100 })}`);
+}
+
+// params can have: status, priority, q, page, limit
+export function listIssues(projectId, params) {
+  return apiRequest(`/projects/${projectId}/issues${toQuery(params)}`);
+}
+
+export function getIssue(id) {
+  return apiRequest(`/issues/${id}`);
+}
+
+export function listComments(issueId) {
+  return apiRequest(`/issues/${issueId}/comments${toQuery({ limit: 100 })}`);
+}
