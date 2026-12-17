@@ -205,9 +205,9 @@ export default function IssueDetailPage() {
               </dd>
               <dt>Priority</dt><dd><PriorityMeter priority={issue.priority} /></dd>
               <dt>Assignee</dt>
-              <dd className="person"><Avatar person={issue.assignee} size="sm" />{issue.assignee ? issue.assignee.name : 'Unassigned'}</dd>
+              <dd>{issue.assignee ? issue.assignee.name : <span className="muted">Unassigned</span>}</dd>
               <dt>Reporter</dt>
-              <dd className="person"><Avatar person={issue.reporter} size="sm" />{issue.reporter.name}</dd>
+              <dd>{issue.reporter.name}</dd>
               <dt>Labels</dt>
               <dd className="facts-labels">
                 {issue.labels.length ? issue.labels.map((l) => <LabelChip key={l._id} label={l} />) : 'None'}

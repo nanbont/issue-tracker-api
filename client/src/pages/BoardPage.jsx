@@ -12,7 +12,6 @@ import { STATUS_TEXT } from '../components/StatusBadge.jsx';
 import IssueFilters, { readFilters } from '../components/IssueFilters.jsx';
 import PriorityMeter from '../components/PriorityMeter.jsx';
 import LabelChip from '../components/LabelChip.jsx';
-import Avatar from '../components/Avatar.jsx';
 import IssueKey from '../components/IssueKey.jsx';
 
 export default function BoardPage() {
@@ -107,7 +106,6 @@ export default function BoardPage() {
                       <div className="card-foot">
                         <IssueKey issue={issue} />
                         <PriorityMeter priority={issue.priority} compact />
-                        <Avatar person={issue.assignee} size="sm" />
                       </div>
                     </li>
                   ))}

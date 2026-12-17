@@ -1,26 +1,30 @@
 /* Design tokens: every color, font and size the app uses, in one place.
    Change a value here and the whole app follows. */
 :root {
-  /* Base palette */
-  --ink: #1c2541;          /* sidebar, headings, body text */
-  --ink-2: #26305a;        /* hover color inside the sidebar */
-  --paper: #f3f5f9;        /* page background */
+  /* Base palette: deep navy sidebar, cool white page, one confident blue */
+  --ink: #172036;          /* text and headings */
+  --navy: #0f1b2e;         /* sidebar and login panel */
+  --navy-2: #1b2a44;       /* hover inside the sidebar */
+  --navy-text: #c9d2e3;    /* text on navy */
+  --navy-muted: #8794ad;
+  --paper: #f4f6fa;        /* page background */
   --surface: #ffffff;      /* panels, cards, table */
-  --sunken: #e9edf3;       /* board columns, locked fields */
-  --line: #d5dce6;         /* borders */
-  --muted: #5a6478;        /* secondary text */
-  --marker: #f5c518;       /* highlighter yellow: main buttons and keyboard focus */
-  --marker-dark: #dcae00;
-  --success: #1e7a4f;
+  --sunken: #eef1f6;       /* board columns, locked fields */
+  --line: #e1e6ee;         /* borders */
+  --muted: #5f6b80;        /* secondary text */
+  --primary: #3355e0;      /* main buttons, active tab, links, focus */
+  --primary-dark: #2442bf;
+  --primary-soft: #eaefff;
+  --success: #1b8a5a;
 
-  /* Status colors: the colored left edge on every issue */
-  --status-open: #2f6fde;
-  --status-in_progress: #c77c02;
-  --status-resolved: #1e8e5a;
-  --status-closed: #6b7686;
+  /* Status colors */
+  --status-open: #5b7cfa;
+  --status-in_progress: #f0a030;
+  --status-resolved: #22a06b;
+  --status-closed: #8a94a6;
 
-  --priority-critical: #c8323c;
-  --danger: #b4232c;
+  --priority-critical: #e5484d;
+  --danger: #d93a40;
 
   /* Type */
   --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
@@ -44,6 +48,6 @@
   --radius-md: 8px;
   --edge: 4px;             /* width of the status edge */
   --sidebar-width: 248px;
-  --shadow-card: 0 1px 2px rgba(28, 37, 65, 0.12);
-  --shadow-lift: 0 8px 20px rgba(28, 37, 65, 0.18);
+  --shadow-card: 0 1px 2px rgba(23, 32, 54, 0.06), 0 1px 3px rgba(23, 32, 54, 0.08);
+  --shadow-lift: 0 6px 16px rgba(23, 32, 54, 0.14);
 }

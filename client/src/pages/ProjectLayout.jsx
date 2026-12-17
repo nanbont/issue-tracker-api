@@ -5,7 +5,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useParams } from 'react-router-dom';
 import { getProject } from '../api/client.js';
 import ProjectBadge from '../components/ProjectBadge.jsx';
-import Avatar from '../components/Avatar.jsx';
 
 export default function ProjectLayout() {
   const { projectId } = useParams();
@@ -44,10 +43,6 @@ export default function ProjectLayout() {
           <div className="project-title">
             <h1>{project.name}</h1>
             {project.description && <p>{project.description}</p>}
-          </div>
-          <div className="team-stack" aria-label={`${team.length} people in this project`}>
-            {team.slice(0, 5).map((person) => <Avatar key={person._id} person={person} size="sm" />)}
-            {team.length > 5 && <span className="avatar avatar-sm avatar-more">+{team.length - 5}</span>}
           </div>
           <Link to={`/issues/new?project=${project._id}`} className="btn btn-primary">Create issue</Link>
         </div>

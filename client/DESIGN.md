@@ -83,11 +83,12 @@ You can scan a whole list and see its state without reading a word. Everything e
 
 | Token | Value | Used for |
 |---|---|---|
-| Ink | `#1c2541` | top bar, text, borders of buttons |
-| Paper | `#eef2f6` | page background |
+| Navy | `#0f1b2e` | sidebar and login panel |
+| Ink | `#172036` | text and headings |
+| Paper | `#f4f6fa` | page background |
 | Surface | `#ffffff` | panels and list rows |
-| Marker | `#f5c518` | the main button on each screen and the keyboard focus ring (like a highlighter) |
-| Line | `#c9d2de` | thin borders |
+| Primary blue | `#3355e0` | the main button, active tab, links and keyboard focus |
+| Line | `#e1e6ee` | thin borders |
 
 - **Headings:** Bricolage Grotesque. **Body text:** Atkinson Hyperlegible (a font designed to be very easy to read).
 - Priority is shown as 1 to 4 bars **plus the word**, so it never depends on color alone. Critical is red.
@@ -135,3 +136,8 @@ client/
 6. Log out calls `POST /api/auth/logout` (the backend revokes the token) and deletes it from `localStorage`.
 
 The list filters live in the URL (`/issues?project=...&status=open&page=2`), so Back and copied links keep them.
+
+## Polish (after feedback)
+
+One confident blue on a deep navy sidebar, quiet grey-blue surfaces, and status colors used only where they carry meaning
+(column tops, the status dot, the issue edge). Cards show just title, labels, key and priority; people appear as names, not circles.

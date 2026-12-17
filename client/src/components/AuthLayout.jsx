@@ -23,7 +23,6 @@ export default function AuthLayout({ children }) {
               {PREVIEW.filter((c) => c.status === status).map((c) => (
                 <div key={c.title} className={`preview-card edge-${status}`}>
                   <span>{c.title}</span>
-                  <i>{c.who}</i>
                 </div>
               ))}
             </div>

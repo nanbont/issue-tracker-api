@@ -7,7 +7,6 @@ import { STATUSES } from '../constants.js';
 import StatusBadge, { STATUS_TEXT } from '../components/StatusBadge.jsx';
 import PriorityMeter from '../components/PriorityMeter.jsx';
 import LabelChip from '../components/LabelChip.jsx';
-import Avatar from '../components/Avatar.jsx';
 import IssueKey from '../components/IssueKey.jsx';
 import IssueFilters, { readFilters } from '../components/IssueFilters.jsx';
 
@@ -96,10 +95,7 @@ export default function ListPage() {
                   <td><StatusBadge status={issue.status} /></td>
                   <td><PriorityMeter priority={issue.priority} /></td>
                   <td>
-                    <span className="person">
-                      <Avatar person={issue.assignee} size="sm" />
-                      {issue.assignee ? issue.assignee.name : <span className="muted">Unassigned</span>}
-                    </span>
+                    {issue.assignee ? issue.assignee.name : <span className="muted">Unassigned</span>}
                   </td>
                   <td className="muted">{formatDay(issue.updatedAt)}</td>
                 </tr>
