@@ -23,3 +23,10 @@ export function canEditIssue(issue, project, user) {
 export function canDeleteComment(comment, project, user) {
   return idOf(comment.author) === idOf(user._id) || canManageProject(project, user);
 }
+
+// Admins and project managers may create projects (POST /api/projects)
+export function canCreateProject(user) {
+  return user && (user.role === 'admin' || user.role === 'project_manager');
+}
+
+export const ROLE_TEXT = { admin: 'Administrator', project_manager: 'Project manager', member: 'Member' };

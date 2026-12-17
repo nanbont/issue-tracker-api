@@ -30,6 +30,14 @@ export function AuthProvider({ children }) {
     setUser(data.user);
   }
 
+  // Sign up: the backend creates a plain "member" account and returns a token,
+  // so the new person is logged in straight away.
+  async function register(name, email, password) {
+    const data = await api.register(name, email, password); // { user, token }
+    api.saveToken(data.token);
+    setUser(data.user);
+  }
+
   async function logout() {
     try {
       await api.logout(); // the backend puts this token on its "revoked" list
@@ -40,7 +48,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, checking, login, logout }}>
+    <AuthContext.Provider value={{ user, checking, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

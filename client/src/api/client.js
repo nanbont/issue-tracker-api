@@ -127,3 +127,26 @@ export function createComment(issueId, body) {
 export function deleteComment(id) {
   return apiRequest(`/comments/${id}`, { method: 'DELETE' });
 }
+
+// ---------- Sign up, projects and members ----------
+
+export function register(name, email, password) {
+  return apiRequest('/auth/register', { method: 'POST', body: { name, email, password } });
+}
+
+export function createProject(data) {
+  return apiRequest('/projects', { method: 'POST', body: data }); // { name, key, description }
+}
+
+// Only admins and project managers may list users (the backend checks this).
+export function listUsers(q) {
+  return apiRequest(`/users${toQuery({ q, limit: 100 })}`);
+}
+
+export function addMember(projectId, userId) {
+  return apiRequest(`/projects/${projectId}/members`, { method: 'POST', body: { userId } });
+}
+
+export function removeMember(projectId, userId) {
+  return apiRequest(`/projects/${projectId}/members/${userId}`, { method: 'DELETE' });
+}

@@ -118,7 +118,12 @@ client/
   pages of 10, issue detail with its comments.
 - **Day 3 (done):** create, edit and delete issues, posting and deleting comments, buttons shown only to people
   allowed to use them, the backend's validation messages shown on the form, and `README.md`.
-- **Next:** putting the app online for a demo link.
+- **Deploy (done):** MongoDB Atlas, backend and frontend on Render.
+- **Redesign (done):** a project-tool layout. A dark sidebar lists your projects; each project has Board, List and
+  Members tabs. The Board turns the status edge into whole columns (drag a card to change status), avatars get a
+  steady color per person, and every issue gets a short key such as WEB-3F2A (project key + end of its id).
+  The login page shows a still picture of the board, so people see what the app is before they log in.
+  Sign up and a manager-only Members page complete the flow from a new account to working on a project.
 
 ## Day 2: how login works (in simple steps)
 

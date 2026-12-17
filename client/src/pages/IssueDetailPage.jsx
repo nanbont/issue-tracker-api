@@ -5,11 +5,13 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import * as api from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.jsx';
-import { canEditIssue, canDeleteComment } from '../auth/permissions.js';
-import StatusBadge from '../components/StatusBadge.jsx';
+import { canEditIssue, canDeleteComment, canManageProject } from '../auth/permissions.js';
+import { STATUSES } from '../constants.js';
+import StatusBadge, { STATUS_TEXT } from '../components/StatusBadge.jsx';
 import PriorityMeter from '../components/PriorityMeter.jsx';
 import LabelChip from '../components/LabelChip.jsx';
-import { initials } from '../components/Layout.jsx';
+import Avatar from '../components/Avatar.jsx';
+import IssueKey from '../components/IssueKey.jsx';
 
 function formatDate(iso) {
   return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -51,7 +53,18 @@ export default function IssueDetailPage() {
     if (!window.confirm(`Delete "${issue.title}" and all its comments? This cannot be undone.`)) return;
     try {
       await api.deleteIssue(issue._id);
-      navigate(`/issues?project=${issue.project._id}`, { replace: true });
+      navigate(`/projects/${issue.project._id}`, { replace: true });
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
+
+  // Managers can change the status right here, without opening the edit form.
+  async function handleStatusChange(status) {
+    setActionError('');
+    try {
+      const body = await api.updateIssue(issue._id, { status });
+      setIssue(body.data);
     } catch (err) {
       setActionError(err.message);
     }
@@ -98,28 +111,34 @@ export default function IssueDetailPage() {
     return (
       <div className="empty">
         <p>This issue does not exist, or you are not a member of its project.</p>
-        <Link to="/issues" className="btn">Back to issues</Link>
+        <Link to="/" className="btn">Go to your projects</Link>
       </div>
     );
   }
 
   const mayEdit = canEditIssue(issue, project, user);
+  const isManager = canManageProject(project, user);
+  const backTo = `/projects/${issue.project._id}`;
 
   return (
-    <article className={`detail edge-${issue.status}`}>
-      <Link to={`/issues?project=${issue.project._id}`} className="back">Back to issues</Link>
-      <header className="detail-head">
-        <p className="detail-project">{issue.project.name}</p>
+    <article className="detail">
+      <p className="breadcrumb">
+        <Link to="/">Projects</Link> <span aria-hidden="true">/</span>{' '}
+        <Link to={backTo}>{issue.project.name}</Link> <span aria-hidden="true">/</span>{' '}
+        <IssueKey issue={issue} />
+      </p>
+
+      <header className={`detail-head edge-${issue.status}`}>
         <h1>{issue.title}</h1>
         {mayEdit && (
           <div className="detail-actions">
-            <Link to={`/issues/${issue._id}/edit`} className="btn">Edit issue</Link>
-            <button type="button" className="btn btn-danger" onClick={handleDeleteIssue}>Delete issue</button>
+            <Link to={`/issues/${issue._id}/edit`} className="btn">Edit</Link>
+            <button type="button" className="btn btn-danger" onClick={handleDeleteIssue}>Delete</button>
           </div>
         )}
       </header>
 
-      {actionError && <p className="form-error" role="alert">{actionError}</p>}
+      {actionError && <p className="form-error banner" role="alert">{actionError}</p>}
 
       <div className="detail-grid">
         <div className="detail-main">
@@ -128,15 +147,35 @@ export default function IssueDetailPage() {
             {issue.description
               ? issue.description.split('\n\n').map((para, n) => <p key={n}>{para}</p>)
               : <p className="muted">No description yet.</p>}
+            {issue.attachments.length > 0 && (
+              <>
+                <h3>Attachments</h3>
+                <ul className="attachments">
+                  {issue.attachments.map((a) => (
+                    <li key={a._id}><a href={a.url} target="_blank" rel="noreferrer">{a.filename}</a></li>
+                  ))}
+                </ul>
+              </>
+            )}
           </section>
 
           <section className="panel">
-            <h2>Comments ({issueComments.length})</h2>
-            {issueComments.length === 0 && <p className="muted">No comments yet.</p>}
+            <h2>Activity <span className="tab-count">{issueComments.length}</span></h2>
+            <form className="comment-form" onSubmit={handlePostComment}>
+              <Avatar person={user} />
+              <div className="comment-compose">
+                <label className="visually-hidden" htmlFor="new-comment">Add a comment</label>
+                <textarea id="new-comment" rows="3" maxLength={2000} placeholder="Add a comment…" value={newComment} onChange={(e) => setNewComment(e.target.value)} required />
+                <button type="submit" className="btn btn-primary btn-small" disabled={posting}>
+                  {posting ? 'Posting…' : 'Post comment'}
+                </button>
+              </div>
+            </form>
+            {issueComments.length === 0 && <p className="muted">No comments yet. Start the conversation.</p>}
             <ol className="comments">
               {issueComments.map((c) => (
                 <li key={c._id} className="comment">
-                  <span className="avatar">{initials(c.author.name)}</span>
+                  <Avatar person={c.author} />
                   <div className="comment-body">
                     <p className="comment-head">
                       <strong>{c.author.name}</strong> <time dateTime={c.createdAt}>{formatDate(c.createdAt)}</time>
@@ -149,41 +188,36 @@ export default function IssueDetailPage() {
                 </li>
               ))}
             </ol>
-            <form className="comment-form" onSubmit={handlePostComment}>
-              <label className="field">
-                <span>Add a comment</span>
-                <textarea rows="3" maxLength={2000} value={newComment} onChange={(e) => setNewComment(e.target.value)} required />
-              </label>
-              <button type="submit" className="btn btn-primary" disabled={posting}>
-                {posting ? 'Posting…' : 'Post comment'}
-              </button>
-            </form>
           </section>
         </div>
 
-        <aside className="detail-side panel">
-          <dl className="facts">
-            <dt>Status</dt><dd><StatusBadge status={issue.status} /></dd>
-            <dt>Priority</dt><dd><PriorityMeter priority={issue.priority} /></dd>
-            <dt>Assignee</dt><dd>{issue.assignee ? issue.assignee.name : 'Unassigned'}</dd>
-            <dt>Reporter</dt><dd>{issue.reporter.name}</dd>
-            <dt>Labels</dt>
-            <dd className="facts-labels">
-              {issue.labels.length ? issue.labels.map((l) => <LabelChip key={l._id} label={l} />) : 'None'}
-            </dd>
-            <dt>Created</dt><dd>{formatDate(issue.createdAt)}</dd>
-            <dt>Updated</dt><dd>{formatDate(issue.updatedAt)}</dd>
-          </dl>
-          {issue.attachments.length > 0 && (
-            <>
-              <h2>Attachments</h2>
-              <ul className="attachments">
-                {issue.attachments.map((a) => (
-                  <li key={a._id}><a href={a.url} target="_blank" rel="noreferrer">{a.filename}</a></li>
-                ))}
-              </ul>
-            </>
-          )}
+        <aside className="detail-side">
+          <section className="panel">
+            <h2>Details</h2>
+            <dl className="facts">
+              <dt>Status</dt>
+              <dd>
+                {isManager ? (
+                  <select className={`status-select status-${issue.status}`} aria-label="Change status" value={issue.status} onChange={(e) => handleStatusChange(e.target.value)}>
+                    {STATUSES.map((st) => <option key={st} value={st}>{STATUS_TEXT[st]}</option>)}
+                  </select>
+                ) : <StatusBadge status={issue.status} />}
+              </dd>
+              <dt>Priority</dt><dd><PriorityMeter priority={issue.priority} /></dd>
+              <dt>Assignee</dt>
+              <dd className="person"><Avatar person={issue.assignee} size="sm" />{issue.assignee ? issue.assignee.name : 'Unassigned'}</dd>
+              <dt>Reporter</dt>
+              <dd className="person"><Avatar person={issue.reporter} size="sm" />{issue.reporter.name}</dd>
+              <dt>Labels</dt>
+              <dd className="facts-labels">
+                {issue.labels.length ? issue.labels.map((l) => <LabelChip key={l._id} label={l} />) : 'None'}
+              </dd>
+            </dl>
+          </section>
+          <p className="dates">
+            Created {formatDate(issue.createdAt)}<br />
+            Updated {formatDate(issue.updatedAt)}
+          </p>
         </aside>
       </div>
     </article>

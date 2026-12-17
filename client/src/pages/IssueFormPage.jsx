@@ -114,7 +114,7 @@ export default function IssueFormPage({ mode }) {
     }
   }
 
-  const cancelTo = isEdit ? `/issues/${id}` : '/issues';
+  const cancelTo = isEdit ? `/issues/${id}` : projectId ? `/projects/${projectId}` : '/';
   const members = project ? uniqueById([project.owner, ...project.members]) : [];
 
   if (loading) {
@@ -125,7 +125,7 @@ export default function IssueFormPage({ mode }) {
     return (
       <div className="empty">
         <p>You need to be a member of a project before you can create issues.</p>
-        <Link to="/issues" className="btn">Back to issues</Link>
+        <Link to="/" className="btn">Go to your projects</Link>
       </div>
     );
   }

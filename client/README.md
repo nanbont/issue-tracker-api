@@ -5,9 +5,12 @@ backend in the rest of this repository through its REST endpoints. No backend fi
 
 ## What you can do
 
-- Log in with a seeded account, stay logged in after a reload, and log out.
-- Pick a project, filter its issues by status and priority, search titles and descriptions, and page through them.
-- Open an issue to read its description, details and comments.
+- Sign up (every new account is a member), log in, stay logged in after a reload, and log out.
+- See your projects in the sidebar. Project managers and admins can create projects.
+- **Board:** one column per status. The project manager can drag a card to another column to change its status.
+- **List:** a table of all issues with status, priority, assignee and search filters, sorting and pages.
+- **Members:** everyone sees the team; the project manager can add anyone who signed up, or remove people.
+- Open an issue to read its description, details and activity. Managers can change its status right there.
 - Create, edit and delete issues. Post comments and delete your own.
 - Status, priority and assignee can only be changed by the project manager (or an admin).
   Other members see those fields locked, matching the rules in `src/services/accessPolicy.js`.
@@ -44,18 +47,26 @@ so the frontend just calls `fetch('/api/...')`.
 | Login state | `src/auth/AuthContext.jsx` | logs in and out, remembers the user |
 | Login guard | `src/auth/RequireAuth.jsx` | sends you to `/login` when you are signed out |
 | Permissions | `src/auth/permissions.js` | decides which buttons to show (the backend still checks everything) |
-| Pages | `src/pages/` | login, issue list, issue detail, create/edit form |
-| Small pieces | `src/components/` | top bar, status badge, priority bars, label chip |
+| Projects list | `src/auth/ProjectsContext.jsx` | the projects in the sidebar, reloaded after changes |
+| Pages | `src/pages/` | login, sign up, board, list, members, new project, issue detail, create/edit form |
+| Small pieces | `src/components/` | sidebar shell, filters, avatar, status badge, priority bars, label chip, issue key |
 | Design | `src/styles/tokens.css`, `DESIGN.md` | colors, fonts, sizes, and the reasons behind them |
 
 ## Endpoints used
 
 | Screen | Endpoints |
 |---|---|
-| Login / logout | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout` |
-| Issue list | `GET /api/projects`, `GET /api/projects/:projectId/issues` |
+| Login / sign up / logout | `POST /api/auth/login`, `POST /api/auth/register`, `GET /api/auth/me`, `POST /api/auth/logout` |
+| Sidebar, new project | `GET /api/projects`, `POST /api/projects` |
+| Board and List | `GET /api/projects/:id`, `GET /api/projects/:projectId/issues`, `PATCH /api/issues/:id` (drag) |
+| Members | `GET /api/users`, `POST /api/projects/:id/members`, `DELETE /api/projects/:id/members/:userId` |
 | Issue detail | `GET /api/issues/:id`, `GET /api/projects/:id`, `GET /api/issues/:issueId/comments`, `POST /api/issues/:issueId/comments`, `DELETE /api/comments/:id`, `DELETE /api/issues/:id` |
 | Create / edit | `GET /api/projects/:id`, `GET /api/projects/:projectId/labels`, `POST /api/projects/:projectId/issues`, `PATCH /api/issues/:id` |
+
+## Online version
+
+The site is hosted on Render from the `frontend` branch. The static site has `VITE_API_URL` set to the backend's
+address (read at build time, see `.env.example`) and a rewrite rule `/*` to `/index.html`.
 
 ## Build for production
 

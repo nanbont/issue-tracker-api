@@ -2,12 +2,16 @@
    Change a value here and the whole app follows. */
 :root {
   /* Base palette */
-  --ink: #1c2541;        /* top bar, headings, body text */
-  --paper: #eef2f6;      /* page background (cool grey-blue, like a whiteboard) */
-  --surface: #ffffff;    /* panels and list rows */
-  --line: #c9d2de;       /* borders */
-  --muted: #5a6478;      /* secondary text */
-  --marker: #f5c518;     /* highlighter yellow: main buttons and keyboard focus */
+  --ink: #1c2541;          /* sidebar, headings, body text */
+  --ink-2: #26305a;        /* hover color inside the sidebar */
+  --paper: #f3f5f9;        /* page background */
+  --surface: #ffffff;      /* panels, cards, table */
+  --sunken: #e9edf3;       /* board columns, locked fields */
+  --line: #d5dce6;         /* borders */
+  --muted: #5a6478;        /* secondary text */
+  --marker: #f5c518;       /* highlighter yellow: main buttons and keyboard focus */
+  --marker-dark: #dcae00;
+  --success: #1e7a4f;
 
   /* Status colors: the colored left edge on every issue */
   --status-open: #2f6fde;
@@ -15,27 +19,31 @@
   --status-resolved: #1e8e5a;
   --status-closed: #6b7686;
 
-  /* Priority */
   --priority-critical: #c8323c;
   --danger: #b4232c;
 
   /* Type */
   --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
   --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
   --text-lg: 1.25rem;
   --text-xl: 1.75rem;
-  --text-2xl: 2.5rem;
+  --text-2xl: 2.25rem;
 
   /* Space and shape */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
   --radius-sm: 4px;
   --radius-md: 8px;
-  --edge: 6px;           /* width of the status edge */
+  --edge: 4px;             /* width of the status edge */
+  --sidebar-width: 248px;
+  --shadow-card: 0 1px 2px rgba(28, 37, 65, 0.12);
+  --shadow-lift: 0 8px 20px rgba(28, 37, 65, 0.18);
 }
