@@ -4,6 +4,12 @@
 
 const TOKEN_KEY = 'issue-tracker-token';
 
+// Where the backend lives.
+// On your laptop this is empty, so requests go to /api and Vite forwards them to port 3000.
+// Online, the hosting site sets VITE_API_URL to the backend's address,
+// for example https://issue-tracker-api.onrender.com
+const API_URL = import.meta.env.VITE_API_URL || '';
+
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -26,7 +32,7 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`/api${path}`, {
+  const response = await fetch(`${API_URL}/api${path}`, {
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined,
