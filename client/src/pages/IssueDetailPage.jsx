@@ -1,8 +1,11 @@
 // One issue with its description, comments and details.
-// Data comes from GET /api/issues/:id and GET /api/issues/:issueId/comments
+// Reads:  GET /api/issues/:id, GET /api/issues/:issueId/comments, GET /api/projects/:id
+// Writes: DELETE /api/issues/:id, POST /api/issues/:issueId/comments, DELETE /api/comments/:id
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { getIssue, listComments } from '../api/client.js';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import * as api from '../api/client.js';
+import { useAuth } from '../auth/AuthContext.jsx';
+import { canEditIssue, canDeleteComment } from '../auth/permissions.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import PriorityMeter from '../components/PriorityMeter.jsx';
 import LabelChip from '../components/LabelChip.jsx';
@@ -14,25 +17,72 @@ function formatDate(iso) {
 
 export default function IssueDetailPage() {
   const { id } = useParams(); // the :id part of the URL
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
   const [issue, setIssue] = useState(null);
+  const [project, setProject] = useState(null); // needed to know who manages it
   const [issueComments, setIssueComments] = useState([]);
   const [error, setError] = useState(null);
+  const [actionError, setActionError] = useState(''); // a failed delete or comment
+  const [newComment, setNewComment] = useState('');
+  const [posting, setPosting] = useState(false);
 
   // Ask for the issue and its comments at the same time (Promise.all),
-  // then show the page once both answers are back.
+  // then load the project (we need its owner to know who may edit).
   useEffect(() => {
     let cancelled = false;
     setIssue(null);
     setError(null);
-    Promise.all([getIssue(id), listComments(id)])
-      .then(([issueBody, commentsBody]) => {
+    Promise.all([api.getIssue(id), api.listComments(id)])
+      .then(async ([issueBody, commentsBody]) => {
+        const projectBody = await api.getProject(issueBody.data.project._id);
         if (cancelled) return;
         setIssue(issueBody.data);
+        setProject(projectBody.data);
         setIssueComments(commentsBody.data);
       })
       .catch((err) => { if (!cancelled) setError(err); });
     return () => { cancelled = true; };
   }, [id]);
+
+  async function handleDeleteIssue() {
+    // window.confirm shows the browser's own "OK / Cancel" box
+    if (!window.confirm(`Delete "${issue.title}" and all its comments? This cannot be undone.`)) return;
+    try {
+      await api.deleteIssue(issue._id);
+      navigate(`/issues?project=${issue.project._id}`, { replace: true });
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
+
+  async function handlePostComment(event) {
+    event.preventDefault();
+    if (!newComment.trim()) return;
+    setPosting(true);
+    setActionError('');
+    try {
+      const body = await api.createComment(issue._id, newComment.trim());
+      setIssueComments([...issueComments, body.data]); // add it to the end of the list
+      setNewComment('');
+    } catch (err) {
+      setActionError(err.message);
+    } finally {
+      setPosting(false);
+    }
+  }
+
+  async function handleDeleteComment(comment) {
+    if (!window.confirm('Delete this comment?')) return;
+    setActionError('');
+    try {
+      await api.deleteComment(comment._id);
+      setIssueComments(issueComments.filter((c) => c._id !== comment._id));
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
 
   if (error && error.status !== 404 && error.status !== 400) {
     return <p className="form-error" role="alert">Could not load this issue: {error.message}</p>;
@@ -53,17 +103,23 @@ export default function IssueDetailPage() {
     );
   }
 
+  const mayEdit = canEditIssue(issue, project, user);
+
   return (
     <article className={`detail edge-${issue.status}`}>
-      <Link to="/issues" className="back">Back to issues</Link>
+      <Link to={`/issues?project=${issue.project._id}`} className="back">Back to issues</Link>
       <header className="detail-head">
         <p className="detail-project">{issue.project.name}</p>
         <h1>{issue.title}</h1>
-        <div className="detail-actions">
-          <Link to={`/issues/${issue._id}/edit`} className="btn">Edit issue</Link>
-          <button type="button" className="btn btn-danger">Delete issue</button>
-        </div>
+        {mayEdit && (
+          <div className="detail-actions">
+            <Link to={`/issues/${issue._id}/edit`} className="btn">Edit issue</Link>
+            <button type="button" className="btn btn-danger" onClick={handleDeleteIssue}>Delete issue</button>
+          </div>
+        )}
       </header>
+
+      {actionError && <p className="form-error" role="alert">{actionError}</p>}
 
       <div className="detail-grid">
         <div className="detail-main">
@@ -81,19 +137,26 @@ export default function IssueDetailPage() {
               {issueComments.map((c) => (
                 <li key={c._id} className="comment">
                   <span className="avatar">{initials(c.author.name)}</span>
-                  <div>
-                    <p className="comment-head"><strong>{c.author.name}</strong> <time dateTime={c.createdAt}>{formatDate(c.createdAt)}</time></p>
+                  <div className="comment-body">
+                    <p className="comment-head">
+                      <strong>{c.author.name}</strong> <time dateTime={c.createdAt}>{formatDate(c.createdAt)}</time>
+                      {canDeleteComment(c, project, user) && (
+                        <button type="button" className="link-button" onClick={() => handleDeleteComment(c)}>Delete</button>
+                      )}
+                    </p>
                     <p>{c.body}</p>
                   </div>
                 </li>
               ))}
             </ol>
-            <form className="comment-form" onSubmit={(e) => e.preventDefault()}>
+            <form className="comment-form" onSubmit={handlePostComment}>
               <label className="field">
                 <span>Add a comment</span>
-                <textarea rows="3" maxLength={2000} />
+                <textarea rows="3" maxLength={2000} value={newComment} onChange={(e) => setNewComment(e.target.value)} required />
               </label>
-              <button type="submit" className="btn btn-primary">Post comment</button>
+              <button type="submit" className="btn btn-primary" disabled={posting}>
+                {posting ? 'Posting…' : 'Post comment'}
+              </button>
             </form>
           </section>
         </div>

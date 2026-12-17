@@ -21,9 +21,8 @@ npm install      # only the first time
 npm run dev      # then open http://localhost:5173
 ```
 
-Since day 2 the login, issue list and issue detail use the **real backend**, so MongoDB and the backend must be running
-(and `npm run seed` gives you the test accounts, password `Password123`).
-The create/edit form still uses the fake data in `src/data/sampleData.js` until day 3.
+Every screen uses the **real backend**, so MongoDB and the backend must be running
+(and `npm run seed` gives you the test accounts, password `Password123`). See `README.md` for the full steps.
 
 ## The screens and the API each one will use
 
@@ -106,7 +105,7 @@ client/
   src/api/client.js       apiRequest() helper that sends the token (used from day 2)
   src/auth/               AuthContext (who is logged in) and RequireAuth (the login guard)
   src/constants.js        status and priority lists, same as the backend
-  src/data/sampleData.js  fake data, now only used by the create/edit form until day 3
+  src/auth/permissions.js which buttons each role sees (same rules as accessPolicy.js)
   src/components/         small reusable pieces: top bar, status badge, priority bars, label chip
   src/pages/              one file per screen
   src/styles/             tokens.css (design values) and app.css (layout)
@@ -117,7 +116,9 @@ client/
 - **Day 2 (done):** real login (with a clear error for a wrong password), staying logged in after a page reload, a guard that
   sends you to login when you are signed out, log out, project picker, issue list with status/priority/search filters and
   pages of 10, issue detail with its comments.
-- **Day 3:** create, edit and delete issues, posting comments, README, and putting the app online for a demo link.
+- **Day 3 (done):** create, edit and delete issues, posting and deleting comments, buttons shown only to people
+  allowed to use them, the backend's validation messages shown on the form, and `README.md`.
+- **Next:** putting the app online for a demo link.
 
 ## Day 2: how login works (in simple steps)
 

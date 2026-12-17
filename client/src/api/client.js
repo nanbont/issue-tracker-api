@@ -91,3 +91,33 @@ export function getIssue(id) {
 export function listComments(issueId) {
   return apiRequest(`/issues/${issueId}/comments${toQuery({ limit: 100 })}`);
 }
+
+// ---------- Day 3: create, edit and delete ----------
+
+export function getProject(id) {
+  return apiRequest(`/projects/${id}`); // includes owner and members (name, email, role)
+}
+
+export function listLabels(projectId) {
+  return apiRequest(`/projects/${projectId}/labels`);
+}
+
+export function createIssue(projectId, data) {
+  return apiRequest(`/projects/${projectId}/issues`, { method: 'POST', body: data });
+}
+
+export function updateIssue(id, data) {
+  return apiRequest(`/issues/${id}`, { method: 'PATCH', body: data });
+}
+
+export function deleteIssue(id) {
+  return apiRequest(`/issues/${id}`, { method: 'DELETE' });
+}
+
+export function createComment(issueId, body) {
+  return apiRequest(`/issues/${issueId}/comments`, { method: 'POST', body: { body } });
+}
+
+export function deleteComment(id) {
+  return apiRequest(`/comments/${id}`, { method: 'DELETE' });
+}

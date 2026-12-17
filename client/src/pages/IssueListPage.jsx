@@ -104,7 +104,7 @@ export default function IssueListPage() {
           </select>
           <h1>Issues</h1>
         </div>
-        <Link to="/issues/new" className="btn btn-primary">New issue</Link>
+        <Link to={projectId ? `/issues/new?project=${projectId}` : '/issues/new'} className="btn btn-primary">New issue</Link>
       </div>
 
       <div className="filters" role="search">
@@ -137,7 +137,7 @@ export default function IssueListPage() {
           ) : (
             <>
               <p>This project has no issues yet.</p>
-              <Link to="/issues/new" className="btn btn-primary">Create the first issue</Link>
+              <Link to={`/issues/new?project=${projectId}`} className="btn btn-primary">Create the first issue</Link>
             </>
           )}
         </div>
