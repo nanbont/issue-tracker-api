@@ -2,6 +2,8 @@
   "name": "issue-tracker-client",
   "private": true,
   "version": "0.1.0",
+  "description": "React frontend for the Issue Tracker API",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
