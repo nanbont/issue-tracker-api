@@ -1,0 +1,31 @@
+%% How one request travels through the API.
+%% Example: a member reports an issue with POST /api/projects/:projectId/issues
+sequenceDiagram
+    autonumber
+    participant C as Client (React app / Swagger / curl)
+    participant A as app.js (helmet, cors, json, sanitize)
+    participant R as issueRoutes.js
+    participant MW as authenticate + validate
+    participant CT as IssueController
+    participant S as IssueService + accessPolicy
+    participant RP as IssueRepository
+    participant DB as MongoDB
+
+    C->>A: POST /api/projects/:projectId/issues + Bearer token + JSON body
+    A->>R: request passes the global middleware
+    R->>MW: route matched
+    MW->>MW: check JWT (401 if missing, invalid or revoked)
+    MW->>MW: Joi checks params and body (400 with field details)
+    MW->>CT: req.user and clean req.body
+    CT->>S: create(user, projectId, body)
+    S->>RP: load the project
+    RP->>DB: findById
+    DB-->>RP: project
+    S->>S: member of the project? (404) manager-only fields? (403) labels and assignee valid? (400)
+    S->>RP: create the issue with reporter = req.user
+    RP->>DB: insertOne
+    DB-->>RP: saved document
+    RP-->>S: issue with reporter, assignee and labels filled in
+    S-->>CT: issue
+    CT-->>C: 201 Created { data: issue }
+    Note over S,C: Any error thrown on the way goes to errorHandler,<br/>which answers { status: "error", message, details }
