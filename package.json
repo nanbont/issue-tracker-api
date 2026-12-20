@@ -2,6 +2,10 @@
   "name": "issue-tracker-api",
   "version": "1.0.0",
   "main": "src/server.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nanbont/issue-tracker-api.git"
+  },
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
@@ -9,10 +13,17 @@
     "seed": "node scripts/seed.js",
     "test": "jest --runInBand --forceExit --verbose"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
+  "keywords": [
+    "issue-tracker",
+    "rest-api",
+    "express",
+    "mongodb",
+    "mongoose",
+    "jwt"
+  ],
+  "author": "Adonay Samson Gebrewold, Nanbon Tadele Alemu",
+  "license": "MIT",
+  "description": "Issue and task tracking REST API built with Node.js, Express and MongoDB",
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
