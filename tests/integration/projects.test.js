@@ -72,7 +72,7 @@ describe('Projects', function () {
     const { project } = await scenario();
     const { createUser } = require('../helpers');
     const other = await createUser('project_manager', 'Other Manager');
-    expect((await api().patch(`/api/projects/${project._id}`).set(other.auth).send({ name: 'Mine now' })).status).toBe(404); // cannot even see it
+    expect((await api().patch(`/api/projects/${project._id}`).set(other.auth).send({ name: 'Mine now' })).status).toBe(404);
   });
 
   test('delete cascades to issues, comments and labels (204)', async function () {

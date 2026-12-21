@@ -3,7 +3,6 @@ const asyncHandler = require('../utils/asyncHandler');
 class UserController {
   constructor({ userService }) {
     this.users = userService;
-    // Wrap the async methods so errors go to the error handler, and bind "this"
     this.list = asyncHandler(this.list.bind(this));
     this.get = asyncHandler(this.get.bind(this));
     this.update = asyncHandler(this.update.bind(this));

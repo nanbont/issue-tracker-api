@@ -35,7 +35,7 @@ async function seed() {
     { name: 'bug', color: '#d73a4a', project: web._id },
     { name: 'feature', color: '#0e8a16', project: web._id },
     { name: 'ui', color: '#1d76db', project: web._id },
-    { name: 'bug', color: '#d73a4a', project: mobile._id }, // same name, different project
+    { name: 'bug', color: '#d73a4a', project: mobile._id },
   ]);
 
   const issues = await Issue.create([

@@ -17,7 +17,7 @@ Dependencies are wired in `src/container.js` (dependency injection). Design patt
 
 | Tool | Version | Check |
 |---|---|---|
-| Node.js | 18 or newer (20 tested) | `node -v` |
+| Node.js | 20 or newer | `node -v` |
 | npm | 9+ | `npm -v` |
 | Git | any | `git --version` |
 | MongoDB | 6+ (local, Docker or MongoDB Atlas) | see below |

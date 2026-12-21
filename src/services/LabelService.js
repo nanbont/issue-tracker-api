@@ -62,7 +62,7 @@ class LabelService {
   async remove(user, labelId) {
     const { project } = await this._labelWithProject(labelId);
     policy.assertCanManage(project, user);
-    await this.issues.pullLabel(labelId); // keep references consistent
+    await this.issues.pullLabel(labelId);
     await this.labels.deleteById(labelId);
   }
 }

@@ -29,7 +29,6 @@ function isMember(project, user) {
   return false;
 }
 
-/** Admin, or the Project Manager who owns the project. */
 function canManageProject(project, user) {
   if (isAdmin(user)) {
     return true;
@@ -42,7 +41,6 @@ function canViewProject(project, user) {
 }
 
 function assertCanView(project, user) {
-  // 404 (not 403) for outsiders so the existence of private projects is not revealed
   if (!canViewProject(project, user)) {
     throw AppError.notFound('Project not found');
   }

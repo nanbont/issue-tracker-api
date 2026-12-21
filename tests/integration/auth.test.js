@@ -12,7 +12,7 @@ describe('Authentication', function () {
     expect(res.status).toBe(201);
     expect(res.body.token).toEqual(expect.any(String));
     expect(res.body.user.email).toBe('new@test.com');
-    expect(res.body.user.role).toBe('member'); // privilege escalation attempt ignored
+    expect(res.body.user.role).toBe('member');
     expect(res.body.user.passwordHash).toBeUndefined();
   });
 
