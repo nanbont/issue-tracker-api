@@ -8,7 +8,6 @@ const userSchema = new mongoose.Schema(
       type: String, required: [true, 'Email is required'], unique: true, lowercase: true, trim: true,
       match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Email is not valid'],
     },
-    // Only the bcrypt hash is stored, and it is excluded from queries by default.
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: Object.values(ROLES), default: ROLES.MEMBER },
   },

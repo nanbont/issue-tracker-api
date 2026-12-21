@@ -176,6 +176,6 @@ describe('Issues - filtering and search', function () {
     const { s } = await seedIssues();
     expect((await api().get('/api/issues?status=banana').set(s.member.auth)).status).toBe(400);
     expect((await api().get('/api/issues').set(s.outsider.auth)).body.data).toHaveLength(0);
-    expect((await api().get('/api/issues?q=.*').set(s.member.auth)).body.data).toHaveLength(0); // regex is escaped
+    expect((await api().get('/api/issues?q=.*').set(s.member.auth)).body.data).toHaveLength(0);
   });
 });
