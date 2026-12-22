@@ -27,6 +27,15 @@ describe('Security', function () {
     expect(res.body.data.description).toBe('text');
   });
 
+  test('normal text with < and > is saved unchanged', async function () {
+    const s = await scenario();
+    const res = await api().post(`/api/projects/${s.project._id}/issues`).set(s.member.auth)
+      .send({ title: 'Total is wrong when 5 < 6', description: '5 < 6 and 7 > 2' });
+    expect(res.status).toBe(201);
+    expect(res.body.data.title).toBe('Total is wrong when 5 < 6');
+    expect(res.body.data.description).toBe('5 < 6 and 7 > 2');
+  });
+
   test('mass assignment: reporter/project/_id in the body are ignored', async function () {
     const s = await scenario();
     const res = await api().post(`/api/projects/${s.project._id}/issues`).set(s.member.auth)
