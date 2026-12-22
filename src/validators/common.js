@@ -8,7 +8,8 @@ const objectId = Joi.string().hex().length(24).messages({
 
 
 function stripTags(value) {
-  return value.replace(/<[^>]*>/g, '').replace(/[<>]/g, '');
+  const withoutTags = value.replace(/<[a-z\/!?][^<>]*>/gi, '');
+  return withoutTags.replace(/<(?=[a-z\/!?])/gi, '< ');
 }
 function text() {
   return Joi.string().trim().custom(stripTags, 'strip HTML tags');

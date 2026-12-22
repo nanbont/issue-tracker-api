@@ -177,7 +177,7 @@ Issue attachments are stored as **metadata only** (filename, url, mimeType, size
 ## Security summary
 
 bcrypt password hashes · JWT with revocation on logout · Joi validation with unknown fields stripped ·
-`express-mongo-sanitize` + typed validation against NoSQL injection · HTML stripped from free text (XSS) ·
+`express-mongo-sanitize` + typed validation against NoSQL injection · HTML tags stripped from free text, normal `<` and `>` kept (XSS) ·
 Helmet headers · rate limiting on login/register · secrets only in `.env` (git-ignored) · access control checked in the service layer.
 
 ## Git workflow
