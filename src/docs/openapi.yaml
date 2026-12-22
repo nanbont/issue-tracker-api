@@ -251,15 +251,17 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     put:
       tags: [Issues]
-      summary: Same behaviour as PATCH (partial update)
+      summary: Replace the whole issue. Fields left out go back to their defaults (a reporter keeps the manager-only fields). Attachments are not changed.
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/IssueInput' }
+            schema: { $ref: '#/components/schemas/IssueReplaceInput' }
       responses:
         '200': { description: OK }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
     delete:
       tags: [Issues]
       summary: Delete an issue (reporter, owner manager or admin)
@@ -438,3 +440,13 @@ components:
         priority: { type: string, enum: [low, medium, high, critical], description: Manager only }
         status: { type: string, enum: [open, in_progress, resolved, closed], description: Manager only }
         assignee: { type: string, nullable: true, description: Project member id; manager only }
+    IssueReplaceInput:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, example: Login button misaligned }
+        description: { type: string, default: '' }
+        labels: { type: array, items: { type: string }, default: [], description: Label ids of the same project }
+        priority: { type: string, enum: [low, medium, high, critical], default: medium, description: Manager only }
+        status: { type: string, enum: [open, in_progress, resolved, closed], default: open, description: Manager only }
+        assignee: { type: string, nullable: true, default: null, description: Project member id; manager only }

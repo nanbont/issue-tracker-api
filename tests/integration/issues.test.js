@@ -89,6 +89,45 @@ describe('Issues - CRUD and business rules', function () {
     expect(no.status).toBe(403);
   });
 
+  test('PUT replaces the whole issue: fields left out go back to their defaults', async function () {
+    const s = await scenario();
+    const label = (await api().post(`/api/projects/${s.project._id}/labels`).set(s.manager.auth).send({ name: 'bug' })).body.data;
+    const issue = (await make(s, s.manager, {
+      title: 'Old title', description: 'Old text', labels: [label._id],
+      status: 'in_progress', priority: 'high', assignee: String(s.member2.user._id),
+    })).body.data;
+    const res = await api().put(`/api/issues/${issue._id}`).set(s.manager.auth).send({ title: 'New title' });
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({
+      title: 'New title', description: '', labels: [], status: 'open', priority: 'medium', assignee: null,
+    });
+    expect(res.body.data.reporter.name).toBe('Manager');
+  });
+
+  test('PUT without a title is rejected (400), PATCH without a title is allowed (200)', async function () {
+    const s = await scenario();
+    const issue = (await make(s, s.member, { title: 'Keep this title', description: 'Old text' })).body.data;
+    const put = await api().put(`/api/issues/${issue._id}`).set(s.member.auth).send({ description: 'New text' });
+    expect(put.status).toBe(400);
+    expect(valuesOf(put.body.details, 'field')).toContain('title');
+    const patch = await api().patch(`/api/issues/${issue._id}`).set(s.member.auth).send({ description: 'New text' });
+    expect(patch.status).toBe(200);
+    expect(patch.body.data).toMatchObject({ title: 'Keep this title', description: 'New text' });
+  });
+
+  test('PUT by the reporter keeps status, priority and assignee, and cannot set them (403)', async function () {
+    const s = await scenario();
+    const issue = (await make(s, s.member, { title: 'Reported by member', description: 'Old text' })).body.data;
+    await api().patch(`/api/issues/${issue._id}`).set(s.manager.auth)
+      .send({ status: 'in_progress', priority: 'high', assignee: String(s.member2.user._id) });
+    const res = await api().put(`/api/issues/${issue._id}`).set(s.member.auth).send({ title: 'Better title' });
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ title: 'Better title', description: '', status: 'in_progress', priority: 'high' });
+    expect(res.body.data.assignee.name).toBe('Member Two');
+    const no = await api().put(`/api/issues/${issue._id}`).set(s.member.auth).send({ title: 'Better title', status: 'closed' });
+    expect(no.status).toBe(403);
+  });
+
   test('ownership: another member cannot edit or delete someone else\'s issue (403)', async function () {
     const s = await scenario();
     const issue = (await make(s, s.member, { title: 'Not yours' })).body.data;

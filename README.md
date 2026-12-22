@@ -149,7 +149,7 @@ node scripts/demo.js
 | GET/POST | `/api/projects/:projectId/labels` · PATCH/DELETE `/api/labels/:id` | |
 | GET | `/api/issues` | filters: `status, priority, label, assignee, project, q, sort, page, limit` |
 | GET/POST | `/api/projects/:projectId/issues` | relationship endpoint |
-| GET/PATCH/PUT/DELETE | `/api/issues/:id` | |
+| GET/PATCH/PUT/DELETE | `/api/issues/:id` | `PATCH` changes only the fields sent, `PUT` replaces the whole issue |
 | POST/DELETE | `/api/issues/:id/attachments[/:attachmentId]` | attachment metadata only |
 | GET/POST | `/api/issues/:issueId/comments` · PATCH/DELETE `/api/comments/:id` | |
 | GET/PATCH/DELETE | `/api/users[/:id]` | admin (list/get also project manager) |
