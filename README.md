@@ -25,9 +25,15 @@ Dependencies are wired in `src/container.js` (dependency injection). Design patt
 Easiest way to run MongoDB locally is Docker:
 
 ```bash
-docker run -d --name mongo-dev -p 27017:27017 -v mongo-data:/data/db mongo:7
+docker run -d --name mongo-dev -p 27017:27017 -v mongo-data:/data/db mongo:7 --replSet rs0
+sleep 5
+docker exec mongo-dev mongosh --quiet --eval "rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27017' }] })"
 docker start mongo-dev      # after a reboot
 ```
+
+`--replSet` and `rs.initiate` (run once) make it a one-node replica set, which MongoDB needs for **transactions**:
+deleting a project, issue, label or user, or removing a member, changes several collections, and either everything is saved or nothing is.
+Atlas is already a replica set. On a standalone MongoDB the app still works, but these operations run without a transaction.
 
 With **MongoDB Atlas**: create a free cluster, add a database user, allow your IP and put the connection string in `MONGODB_URI`.
 
@@ -93,7 +99,7 @@ The server refuses to start (with a clear message) if MongoDB cannot be reached.
 ## Tests
 
 ```bash
-npm test                                   # whole suite: 62 tests in 8 files
+npm test                                   # whole suite
 npm test -- tests/unit/accessPolicy.test.js   # one file only
 ```
 
@@ -101,7 +107,7 @@ Tests need a running MongoDB; they use only the test database (`issue_tracker_te
 
 | Folder | Type | What |
 |---|---|---|
-| `tests/integration/` | Integration (Jest + Supertest, real DB) | auth, users, projects, issues, comments, security |
+| `tests/integration/` | Integration (Jest + Supertest, real DB) | auth, users, projects, issues, comments, security, transactions |
 | `tests/unit/` | Unit (no DB) | accessPolicy, AuthService with fake repositories |
 
 ## User roles

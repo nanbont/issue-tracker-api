@@ -12,7 +12,7 @@ class IssueRepository {
   findById(id) { return Issue.findById(id).populate(POPULATE); }
   findByIdRaw(id) { return Issue.findById(id); }
   updateById(id, data) { return Issue.findByIdAndUpdate(id, data, { new: true, runValidators: true }).populate(POPULATE); }
-  deleteById(id) { return Issue.findByIdAndDelete(id); }
+  deleteById(id, session) { return Issue.findByIdAndDelete(id, { session }); }
 
   async list({ filter = {}, skip = 0, limit = 20, sort = { createdAt: -1 } }) {
     const [items, total] = await Promise.all([
@@ -22,13 +22,13 @@ class IssueRepository {
     return { items, total };
   }
 
-  idsByProject(projectId) { return Issue.find({ project: projectId }).select('_id'); }
-  deleteByProject(projectId) { return Issue.deleteMany({ project: projectId }); }
-  unassignUserInProject(projectId, userId) {
-    return Issue.updateMany({ project: projectId, assignee: userId }, { $set: { assignee: null } });
+  idsByProject(projectId, session) { return Issue.find({ project: projectId }, '_id', { session }); }
+  deleteByProject(projectId, session) { return Issue.deleteMany({ project: projectId }, { session }); }
+  unassignUserInProject(projectId, userId, session) {
+    return Issue.updateMany({ project: projectId, assignee: userId }, { $set: { assignee: null } }, { session });
   }
-  unassignUserEverywhere(userId) { return Issue.updateMany({ assignee: userId }, { $set: { assignee: null } }); }
-  pullLabel(labelId) { return Issue.updateMany({ labels: labelId }, { $pull: { labels: labelId } }); }
+  unassignUserEverywhere(userId, session) { return Issue.updateMany({ assignee: userId }, { $set: { assignee: null } }, { session }); }
+  pullLabel(labelId, session) { return Issue.updateMany({ labels: labelId }, { $pull: { labels: labelId } }, { session }); }
   addAttachment(id, attachment) {
     return Issue.findByIdAndUpdate(id, { $push: { attachments: attachment } }, { new: true, runValidators: true }).populate(POPULATE);
   }

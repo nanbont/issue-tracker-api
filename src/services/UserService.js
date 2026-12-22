@@ -8,10 +8,11 @@ function escapeRegex(text) {
 }
 
 class UserService {
-  constructor({ userRepository, projectRepository, issueRepository }) {
+  constructor({ userRepository, projectRepository, issueRepository, runInTransaction }) {
     this.users = userRepository;
     this.projects = projectRepository;
     this.issues = issueRepository;
+    this.runInTransaction = runInTransaction;
   }
 
   async list(query) {
@@ -64,9 +65,11 @@ class UserService {
       }
     }
 
-    await this.projects.removeMemberEverywhere(id);
-    await this.issues.unassignUserEverywhere(id);
-    await this.users.deleteById(id);
+    await this.runInTransaction(async (session) => {
+      await this.projects.removeMemberEverywhere(id, session);
+      await this.issues.unassignUserEverywhere(id, session);
+      await this.users.deleteById(id, session);
+    });
   }
 }
 

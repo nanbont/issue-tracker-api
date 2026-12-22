@@ -22,12 +22,12 @@ class ProjectRepository {
   addMember(id, userId) {
     return Project.findByIdAndUpdate(id, { $addToSet: { members: userId } }, { new: true }).populate('owner members', 'name email role');
   }
-  removeMember(id, userId) {
-    return Project.findByIdAndUpdate(id, { $pull: { members: userId } }, { new: true }).populate('owner members', 'name email role');
+  removeMember(id, userId, session) {
+    return Project.findByIdAndUpdate(id, { $pull: { members: userId } }, { new: true, session }).populate('owner members', 'name email role');
   }
-  deleteById(id) { return Project.findByIdAndDelete(id); }
+  deleteById(id, session) { return Project.findByIdAndDelete(id, { session }); }
   findByOwner(userId) { return Project.find({ owner: userId }).select('_id'); }
-  removeMemberEverywhere(userId) { return Project.updateMany({ members: userId }, { $pull: { members: userId } }); }
+  removeMemberEverywhere(userId, session) { return Project.updateMany({ members: userId }, { $pull: { members: userId } }, { session }); }
 }
 
 module.exports = ProjectRepository;
