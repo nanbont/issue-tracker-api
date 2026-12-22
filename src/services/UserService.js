@@ -1,11 +1,7 @@
 const AppError = require('../utils/AppError');
 const { ROLES } = require('../models/constants');
 const { toSkipLimit, meta } = require('../utils/pagination');
-
-
-function escapeRegex(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+const escapeRegex = require('../utils/escapeRegex');
 
 class UserService {
   constructor({ userRepository, projectRepository, issueRepository }) {
