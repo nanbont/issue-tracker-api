@@ -1,10 +1,7 @@
 const AppError = require('../utils/AppError');
 const policy = require('./accessPolicy');
 const { toSkipLimit, meta } = require('../utils/pagination');
-
-function escapeRegex(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+const escapeRegex = require('../utils/escapeRegex');
 
 const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
 
