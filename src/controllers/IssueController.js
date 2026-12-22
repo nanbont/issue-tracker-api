@@ -5,7 +5,7 @@ class IssueController {
     this.issues = issueService;
 
     const methodNames = [
-      'listByProject', 'search', 'get', 'create', 'update', 'remove',
+      'listByProject', 'search', 'get', 'create', 'update', 'replace', 'remove',
       'addAttachment', 'removeAttachment',
     ];
     for (const name of methodNames) {
@@ -45,6 +45,12 @@ class IssueController {
   }
 
   
+  async replace(req, res) {
+    const issue = await this.issues.replace(req.user, req.params.id, req.body);
+    res.json({ data: issue });
+  }
+
+
   async remove(req, res) {
     await this.issues.remove(req.user, req.params.id);
     res.status(204).end();

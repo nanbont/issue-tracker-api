@@ -9,6 +9,7 @@ function escapeRegex(text) {
 const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
 
 const MANAGER_FIELDS = ['status', 'priority', 'assignee'];
+const MANAGER_DEFAULTS = { status: 'open', priority: 'medium', assignee: null };
 
 class IssueService {
   constructor({ issueRepository, projectRepository, labelRepository, commentRepository }) {
@@ -160,6 +161,15 @@ class IssueService {
     await this._assertAssignee(project, data.assignee);
     await this._assertLabels(project._id, data.labels);
     return this.issues.updateById(id, data);
+  }
+
+  async replace(user, id, data) {
+    const { project } = await this._load(user, id);
+    let fullData = data;
+    if (policy.canManageProject(project, user)) {
+      fullData = { ...MANAGER_DEFAULTS, ...data };
+    }
+    return this.update(user, id, fullData);
   }
 
   async remove(user, id) {
