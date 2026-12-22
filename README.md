@@ -1,205 +1,307 @@
-# Issue and Task Tracking System
+# Issue Tracker API
 
-REST API for tracking issues in projects, built with **Node.js + Express** and **MongoDB (Mongoose)**.
-Web Programming final assignment, variant B.
+A REST API for tracking issues and tasks in team projects, built with Node.js, Express and MongoDB.
 
-**Features:** registration / login / logout (JWT), three roles (Member, Project Manager, Administrator),
-role- and ownership-based authorization, CRUD for projects, issues, comments and labels, search and filtering,
-input validation, Swagger API docs and an automated test suite.
+![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933)
+![Express](https://img.shields.io/badge/Express-4-000000)
+![MongoDB](https://img.shields.io/badge/MongoDB-7-47A248)
+![Jest](https://img.shields.io/badge/tested%20with-Jest-C21325)
 
-## Architecture in one picture
+Teams create projects, report issues, assign them, discuss them in comments and follow them from `open` to `closed`. What each person can see and change depends on their role and on the projects they belong to.
 
-`Route → middleware (authenticate, requireRole, validate) → Controller → Service → Repository → Mongoose model → MongoDB`
+## Features
 
-Dependencies are wired in `src/container.js` (dependency injection). Design pattern: **Service layer + Repository**.
+- **Accounts:** registration, login and logout with JSON Web Tokens (JWT)
+- **Access control:** three roles, combined with project membership and ownership checks
+- **Issue tracking:** projects, issues, comments, labels and attachment metadata
+- **Search:** filter issues by status, priority, label, assignee, project or text, with sorting and pagination
+- **Data safety:** deletes that touch several collections run in one MongoDB transaction
+- **Documentation:** interactive API reference with Swagger UI
+- **Tests:** unit tests, and integration tests against a real database
 
-## Prerequisites
+## Contents
 
-| Tool | Version | Check |
-|---|---|---|
-| Node.js | 20 or newer | `node -v` |
-| npm | 9+ | `npm -v` |
-| Git | any | `git --version` |
-| MongoDB | 6+ (local, Docker or MongoDB Atlas) | see below |
+[Architecture](#architecture) · [Data model](#data-model) · [Getting started](#getting-started) · [Tests](#tests) · [User roles](#user-roles) · [Example usage](#example-usage) · [API overview](#api-overview) · [Security](#security) · [Project structure](#project-structure) · [Git workflow](#git-workflow) · [Troubleshooting](#troubleshooting) · [Authors](#authors) · [License](#license)
 
-Easiest way to run MongoDB locally is Docker:
+## Architecture
 
-```bash
-docker run -d --name mongo-dev -p 27017:27017 -v mongo-data:/data/db mongo:7 --replSet rs0
-sleep 5
-docker exec mongo-dev mongosh --quiet --eval "rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27017' }] })"
-docker start mongo-dev      # after a reboot
+Each layer has one job and only talks to the next one.
+
+```mermaid
+flowchart LR
+    Client --> Routes --> Middleware --> Controllers --> Services --> Repositories --> MongoDB[(MongoDB)]
 ```
 
-`--replSet` and `rs.initiate` (run once) make it a one-node replica set, which MongoDB needs for **transactions**:
-deleting a project, issue, label or user, or removing a member, changes several collections, and either everything is saved or nothing is.
-Atlas is already a replica set. On a standalone MongoDB the app still works, but these operations run without a transaction.
+- **Routes and middleware** match the URL, check the login token and validate the input.
+- **Controllers** turn HTTP requests into service calls and results into responses.
+- **Services** apply the business rules and permissions.
+- **Repositories** run all database queries through the Mongoose models.
 
-With **MongoDB Atlas**: create a free cluster, add a database user, allow your IP and put the connection string in `MONGODB_URI`.
+The main design pattern is **Service Layer + Repository**: business rules stay separate from database code. `src/container.js` connects the parts through dependency injection, so unit tests can replace a repository with a fake one.
 
-## Installation
+## Data model
+
+```mermaid
+erDiagram
+    USER ||--o{ PROJECT : owns
+    USER }o--o{ PROJECT : "is member of"
+    PROJECT ||--o{ ISSUE : contains
+    PROJECT ||--o{ LABEL : defines
+    USER ||--o{ ISSUE : reports
+    USER |o--o{ ISSUE : "is assigned to"
+    ISSUE }o--o{ LABEL : "is tagged with"
+    ISSUE ||--o{ COMMENT : has
+    USER ||--o{ COMMENT : writes
+    ISSUE ||--o{ ATTACHMENT : embeds
+```
+
+- **Referenced:** users, projects, issues, comments and labels have their own collections, because they are shared, queried separately or can grow without a limit.
+- **Embedded:** attachment metadata is stored inside its issue, because it is small and always read with it.
+
+The diagram with all fields is in [`docs/diagrams/er.mmd`](docs/diagrams/er.mmd).
+
+## Getting started
+
+### Prerequisites
+
+| Tool | Version |
+|---|---|
+| [Node.js](https://nodejs.org) (includes npm) | 20 or newer |
+| [Git](https://git-scm.com) | any recent version |
+| [Docker](https://www.docker.com), or a [MongoDB Atlas](https://www.mongodb.com/atlas) cluster | any recent version |
+
+The commands below are for a Linux, macOS or WSL terminal.
+
+### 1. Install
 
 ```bash
 git clone https://github.com/nanbont/issue-tracker-api.git
 cd issue-tracker-api
 npm install
-cp .env.example .env
 ```
 
-## Environment configuration
-
-Edit `.env` (never commit it, it is in `.gitignore`):
-
-| Variable | Meaning | Example |
-|---|---|---|
-| `PORT` | HTTP port | `3000` |
-| `MONGODB_URI` | Database used by the app | `mongodb://127.0.0.1:27017/issue_tracker` |
-| `MONGODB_URI_TEST` | Separate database for tests (**it is wiped!**) | `mongodb://127.0.0.1:27017/issue_tracker_test` |
-| `JWT_SECRET` | Long random secret for signing tokens | generate with the command below |
-| `JWT_EXPIRES_IN` | Token lifetime | `2h` |
-| `BCRYPT_ROUNDS` | Password hashing cost | `12` |
-
-Generate a secret:
+### 2. Configure the environment
 
 ```bash
+cp .env.example .env
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
-## Database setup, migrations and sample data
+The second command prints a random secret. Copy it into `.env` as the value of `JWT_SECRET`. The other defaults work for local development.
 
-MongoDB is schemaless, so there are no SQL migrations. The "schema creation" step creates the collections and
-indexes (unique e-mail, unique project key, unique label name per project, ...) declared in `src/models/`:
+| Variable | Purpose | Default |
+|---|---|---|
+| `NODE_ENV` | Application mode | `development` |
+| `PORT` | HTTP port | `3000` |
+| `MONGODB_URI` | Application database | `mongodb://127.0.0.1:27017/issue_tracker` |
+| `MONGODB_URI_TEST` | Test database, **erased by every test run** | `mongodb://127.0.0.1:27017/issue_tracker_test` |
+| `JWT_SECRET` | Key that signs the login tokens | required |
+| `JWT_EXPIRES_IN` | Token lifetime | `2h` |
+| `BCRYPT_ROUNDS` | Password hashing cost | `12` |
+
+`.env` is ignored by Git and must never be committed.
+
+### 3. Start MongoDB
+
+Run this once:
 
 ```bash
-npm run db:indexes     # creates collections and indexes (safe to repeat)
-npm run seed           # OPTIONAL: wipes the database and inserts demo data
+docker run -d --name mongo-dev -p 27017:27017 -v mongo-data:/data/db mongo:7 --replSet rs0
+sleep 5
+docker exec mongo-dev mongosh --quiet --eval "rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27017' }] })"
 ```
 
-Demo accounts created by the seed (password for all: `Password123`):
+After a reboot, `docker start mongo-dev` is enough.
 
-| E-mail | Role |
+This creates a replica set with one node, which MongoDB needs for transactions. Atlas clusters are already replica sets: put your connection string in `MONGODB_URI` and skip this step. On a standalone MongoDB the API still works, but without transactions.
+
+### 4. Prepare the database
+
+```bash
+npm run db:indexes
+npm run seed
+```
+
+- `db:indexes` creates the collections and indexes from the Mongoose schemas. It takes the place of migrations and is safe to repeat.
+- `seed` loads sample data and is optional. **It first erases all data in the database set in `MONGODB_URI`.**
+
+Every sample account uses the password `Password123`:
+
+| Email | Role | Projects |
+|---|---|---|
+| `nanbon@example.com` | Administrator | all |
+| `adonai@example.com` | Project Manager | owns WEB |
+| `leila@example.com` | Project Manager | owns MOB |
+| `sanjay@example.com`, `luca@example.com` | Member | WEB |
+| `matteo@example.com` | Member | WEB and MOB |
+| `giuseppe@example.com`, `leo@example.com` | Member | MOB |
+
+### 5. Start the server
+
+```bash
+npm run dev
+```
+
+This restarts the server when the code changes. Use `npm start` to run it without automatic restarts.
+
+| Address | Content |
 |---|---|
-| nanbon@example.com | Administrator |
-| adonai@example.com | Project Manager (owns project WEB) |
-| leila@example.com | Project Manager (owns project MOB) |
-| sanjay@example.com, luca@example.com | Members of WEB |
-| matteo@example.com | Member of WEB and MOB |
-| giuseppe@example.com, leo@example.com | Members of MOB |
-
-## Start
-
-```bash
-npm run dev     # development server with auto-restart (nodemon)
-npm start       # production style start
-```
-
-Open http://localhost:3000 (landing page), http://localhost:3000/api/docs (Swagger UI) or http://localhost:3000/api/health.
-The server refuses to start (with a clear message) if MongoDB cannot be reached.
+| http://localhost:3000 | Landing page |
+| http://localhost:3000/api/docs | Interactive API documentation |
+| http://localhost:3000/api/health | Health check |
 
 ## Tests
 
 ```bash
-npm test                                   # whole suite
-npm test -- tests/unit/accessPolicy.test.js   # one file only
+npm test
+npm test -- tests/integration/issues.test.js
 ```
 
-Tests need a running MongoDB; they use only the test database (`issue_tracker_test`).
+The first command runs the whole suite and the second runs one file. MongoDB must be running.
 
-| Folder | Type | What |
-|---|---|---|
-| `tests/integration/` | Integration (Jest + Supertest, real DB) | auth, users, projects, issues, comments, security, transactions |
-| `tests/unit/` | Unit (no DB) | accessPolicy, AuthService with fake repositories |
+| Folder | What it covers |
+|---|---|
+| `tests/integration/` | HTTP requests against a real database: authentication, users, projects, issues, comments, security and transactions |
+| `tests/unit/` | Access rules, authentication service, HTML cleaning and search escaping, without a database |
 
 ## User roles
 
-| Role | Can do |
+| Role | Permissions |
 |---|---|
-| **Member** | register/login, see projects they belong to, report issues, comment, edit/delete own issues and comments, filter issues |
-| **Project Manager** | everything a member can, plus create projects, manage members and labels of **own** projects, assign issues, change status and priority, moderate comments |
-| **Administrator** | manage all users (roles, delete) and all projects |
+| **Member** | View their projects, report issues, comment, and edit or delete their own issues and comments |
+| **Project Manager** | Also create projects and look up users. In the projects they own: manage members and labels, assign issues, change status and priority, and delete any issue or comment |
+| **Administrator** | Manage all users and all projects |
 
-Self-registration always creates a Member; only an administrator can promote users.
+New accounts are always Members. Only an administrator can change a role.
 
 ## Example usage
 
-```bash
-# login as Sanjay and keep the token
-TOKEN=$(curl -s -X POST localhost:3000/api/auth/login -H 'Content-Type: application/json' \
-  -d '{"email":"sanjay@example.com","password":"Password123"}' | node -pe "JSON.parse(require('fs').readFileSync(0)).token")
-
-curl -s localhost:3000/api/projects -H "Authorization: Bearer $TOKEN"
-curl -s "localhost:3000/api/issues?status=open&label=bug&assignee=me" -H "Authorization: Bearer $TOKEN"
-```
-
-Scripted demonstration (about 25 requests with success and error cases) while the server runs:
+With the server running and the sample data loaded, log in as a member and keep the token:
 
 ```bash
-npm run seed
-node scripts/demo.js
+TOKEN=$(curl -s -X POST localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"sanjay@example.com","password":"Password123"}' \
+  | node -pe "JSON.parse(require('fs').readFileSync(0)).token")
 ```
 
-## Main endpoints
+Find open bugs:
 
-| Method | Path | Notes |
+```bash
+curl -s "localhost:3000/api/issues?status=open&label=bug" -H "Authorization: Bearer $TOKEN"
+```
+
+Report an issue in the first project:
+
+```bash
+PROJECT=$(curl -s localhost:3000/api/projects -H "Authorization: Bearer $TOKEN" \
+  | node -pe "JSON.parse(require('fs').readFileSync(0)).data[0]._id")
+
+curl -s -X POST "localhost:3000/api/projects/$PROJECT/issues" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"title":"Search page is slow","description":"Takes 8 seconds to load"}'
+```
+
+Members cannot create projects, so this request is refused:
+
+```bash
+curl -s -X POST localhost:3000/api/projects \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"New project","key":"NEW"}'
+```
+
+```json
+{"status":"error","message":"This action requires one of the roles: project_manager, admin"}
+```
+
+For a longer tour with successful and refused requests, run `node scripts/demo.js`.
+
+## API overview
+
+All paths start with `/api`. Every endpoint in this table except register and login needs the header `Authorization: Bearer <token>`.
+
+| Resource | Method | Path |
 |---|---|---|
-| POST | `/api/auth/register`, `/login`, `/logout` · GET `/api/auth/me` | |
-| GET/POST | `/api/projects` | list mine / create (manager, admin) |
-| GET/PATCH/DELETE | `/api/projects/:id` | owner manager or admin to change |
-| POST/DELETE | `/api/projects/:id/members[/:userId]` | team management |
-| GET/POST | `/api/projects/:projectId/labels` · PATCH/DELETE `/api/labels/:id` | |
-| GET | `/api/issues` | filters: `status, priority, label, assignee, project, q, sort, page, limit` |
-| GET/POST | `/api/projects/:projectId/issues` | relationship endpoint |
-| GET/PATCH/PUT/DELETE | `/api/issues/:id` | `PATCH` changes only the fields sent, `PUT` replaces the whole issue |
-| POST/DELETE | `/api/issues/:id/attachments[/:attachmentId]` | attachment metadata only |
-| GET/POST | `/api/issues/:issueId/comments` · PATCH/DELETE `/api/comments/:id` | |
-| GET/PATCH/DELETE | `/api/users[/:id]` | admin (list/get also project manager) |
+| Auth | `POST` | `/auth/register`, `/auth/login`, `/auth/logout` |
+| | `GET` | `/auth/me` |
+| Projects | `GET` `POST` | `/projects` |
+| | `GET` `PATCH` `DELETE` | `/projects/:id` |
+| Members | `POST` | `/projects/:id/members` |
+| | `DELETE` | `/projects/:id/members/:userId` |
+| Labels | `GET` `POST` | `/projects/:projectId/labels` |
+| | `PATCH` `DELETE` | `/labels/:id` |
+| Issues | `GET` | `/issues` |
+| | `GET` `POST` | `/projects/:projectId/issues` |
+| | `GET` `PUT` `PATCH` `DELETE` | `/issues/:id` |
+| Attachments | `POST` | `/issues/:id/attachments` |
+| | `DELETE` | `/issues/:id/attachments/:attachmentId` |
+| Comments | `GET` `POST` | `/issues/:issueId/comments` |
+| | `PATCH` `DELETE` | `/comments/:id` |
+| Users | `GET` | `/users` |
+| | `GET` `PATCH` `DELETE` | `/users/:id` |
 
-Full reference with schemas and status codes: `/api/docs` (source: `src/docs/openapi.yaml`).
+- **Issue filters:** `status`, `priority`, `label`, `assignee` (a user id, `me` or `unassigned`), `project`, `q`, `sort`, `page` and `limit`.
+- **`PATCH` or `PUT`:** `PATCH` changes only the fields you send. `PUT` replaces the editable fields, and those left out return to their defaults. If the user may not set status, priority and assignee, `PUT` leaves those three unchanged.
+- **Errors:** all errors use the same JSON format with a clear message, and validation errors also list the invalid fields. The main status codes are 400, 401, 403, 404, 409 and 429.
+
+The full reference is at `/api/docs`, generated from [`src/docs/openapi.yaml`](src/docs/openapi.yaml).
+
+## Security
+
+| Risk | Protection |
+|---|---|
+| Stolen passwords | Only bcrypt hashes are stored, and they are never returned by the API |
+| Password guessing | Login and registration are rate limited |
+| Reuse of a token after logout | Logout revokes the token on the server |
+| Broken access control | Role, membership and ownership are checked on the server |
+| NoSQL injection | Joi validates input, and MongoDB operators are removed from requests |
+| Cross-site scripting (XSS) | HTML tags are removed from text, and Helmet sets secure headers |
+| Unsafe file uploads | The API accepts no files, only metadata such as name and URL |
+| Leaked secrets | Secrets are read from `.env`, which Git ignores |
 
 ## Project structure
 
-```
+```text
 src/
-  app.js, server.js, container.js     app factory, entry point, dependency injection
-  config/        env.js, db.js        environment + MongoDB connection
-  models/        Mongoose schemas
-  repositories/  all database queries
-  services/      business rules and authorization (accessPolicy.js)
-  controllers/   HTTP to service translation
-  routes/        URL -> middleware -> controller
-  middleware/    auth, validate, errorHandler
-  validators/    Joi schemas
-  docs/          openapi.yaml
-scripts/         seed.js, sync-indexes.js, demo.js
-tests/           unit/ and integration/ (Jest + Supertest)
-public/          static landing page (express.static)
+├── config/         environment and database connection
+├── controllers/    HTTP requests and responses
+├── docs/           OpenAPI specification
+├── middleware/     authentication, validation, error handling
+├── models/         Mongoose schemas
+├── repositories/   database queries
+├── routes/         endpoints
+├── services/       business rules and permissions
+├── utils/          shared helpers, including transactions
+├── validators/     Joi schemas
+├── app.js          Express application
+├── container.js    dependency injection
+└── server.js       entry point
+docs/diagrams/      data model diagram
+public/             static landing page
+scripts/            indexes, sample data and demo
+tests/              unit and integration tests
 ```
-
-## Static files and attachments
-
-`public/` is served by `express.static` without authentication, so only harmless files go there.
-Issue attachments are stored as **metadata only** (filename, url, mimeType, size) embedded in the issue document; real file upload is an extension.
-
-## Security summary
-
-bcrypt password hashes · JWT with revocation on logout · Joi validation with unknown fields stripped ·
-`express-mongo-sanitize` + typed validation against NoSQL injection · HTML tags stripped from free text, normal `<` and `>` kept (XSS) ·
-Helmet headers · rate limiting on login/register · secrets only in `.env` (git-ignored) · access control checked in the service layer.
 
 ## Git workflow
 
-Small, meaningful commits on `main`; new features on their own branch (`feature/static-page`, `feature/api-docs`, `feature/demo-script`), merged into `main` when finished and tested.
+`main` always holds the working version. Larger changes are made on their own branch, named by type (`feature/`, `fix/` or `refactor/`), tested, and then merged into `main`, usually through a pull request. Commits are small and describe one change each.
 
 ## Troubleshooting
 
-* `connect ECONNREFUSED 127.0.0.1:27017`: MongoDB is not running (`docker start mongo-dev`) or `MONGODB_URI` is wrong.
-* `Missing required environment variable JWT_SECRET`: you did not create `.env`.
-* `EADDRINUSE :3000`: another server is already running on port 3000; stop it with Ctrl + C.
-* Atlas: check the IP allow-list and that the password in the URI is URL-encoded.
+| Message | Solution |
+|---|---|
+| `connect ECONNREFUSED 127.0.0.1:27017` | MongoDB is not running. Run `docker start mongo-dev` |
+| `Missing required environment variable JWT_SECRET` | Create `.env` as shown in step 2 |
+| `EADDRINUSE` | Port 3000 is in use. Stop the other program or change `PORT` |
+| Cannot connect to Atlas | Allow your IP address in Atlas and URL-encode the password in the connection string |
 
 ## Authors
 
-| Name | GitHub |
-|---|---|
-| Nanbon | [nanbont](https://github.com/nanbont) |
-| Adonai | [donnie2444](https://github.com/donnie2444) |
+- **Nanbon Tadele Alemu**: [nanbont](https://github.com/nanbont)
+- **Adonay Samson Gebrewold**: [Donnie2444](https://github.com/Donnie2444)
+
+Created as the final project for the Web Programming course.
+
+## License
+
+Released under the [MIT License](LICENSE).
