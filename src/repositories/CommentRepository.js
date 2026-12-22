@@ -15,8 +15,8 @@ class CommentRepository {
   }
   updateById(id, data) { return Comment.findByIdAndUpdate(id, data, { new: true, runValidators: true }).populate(POPULATE); }
   deleteById(id) { return Comment.findByIdAndDelete(id); }
-  deleteByIssue(issueId) { return Comment.deleteMany({ issue: issueId }); }
-  deleteByIssueIds(ids) { return Comment.deleteMany({ issue: { $in: ids } }); }
+  deleteByIssue(issueId, session) { return Comment.deleteMany({ issue: issueId }, { session }); }
+  deleteByIssueIds(ids, session) { return Comment.deleteMany({ issue: { $in: ids } }, { session }); }
 }
 
 module.exports = CommentRepository;

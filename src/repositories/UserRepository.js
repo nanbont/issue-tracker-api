@@ -18,7 +18,7 @@ class UserRepository {
     await User.updateOne({ _id: id }, data, { runValidators: true });
     return User.findById(id);
   }
-  deleteById(id) { return User.deleteOne({ _id: id }); }
+  deleteById(id, session) { return User.deleteOne({ _id: id }, { session }); }
   countByRole(role) { return User.countDocuments({ role }); }
 }
 

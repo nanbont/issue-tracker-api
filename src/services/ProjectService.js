@@ -4,12 +4,13 @@ const { toSkipLimit, meta } = require('../utils/pagination');
 const escapeRegex = require('../utils/escapeRegex');
 
 class ProjectService {
-  constructor({ projectRepository, userRepository, issueRepository, commentRepository, labelRepository }) {
+  constructor({ projectRepository, userRepository, issueRepository, commentRepository, labelRepository, runInTransaction }) {
     this.projects = projectRepository;
     this.users = userRepository;
     this.issues = issueRepository;
     this.comments = commentRepository;
     this.labels = labelRepository;
+    this.runInTransaction = runInTransaction;
   }
 
  
@@ -60,16 +61,18 @@ class ProjectService {
     const project = await this.get(user, id);
     policy.assertCanManage(project, user);
 
-    const issues = await this.issues.idsByProject(id);
-    const issueIds = [];
-    for (const issue of issues) {
-      issueIds.push(issue._id);
-    }
+    await this.runInTransaction(async (session) => {
+      const issues = await this.issues.idsByProject(id, session);
+      const issueIds = [];
+      for (const issue of issues) {
+        issueIds.push(issue._id);
+      }
 
-    await this.comments.deleteByIssueIds(issueIds);
-    await this.issues.deleteByProject(id);
-    await this.labels.deleteByProject(id);
-    await this.projects.deleteById(id);
+      await this.comments.deleteByIssueIds(issueIds, session);
+      await this.issues.deleteByProject(id, session);
+      await this.labels.deleteByProject(id, session);
+      await this.projects.deleteById(id, session);
+    });
   }
 
   async addMember(user, id, userId) {
@@ -88,8 +91,10 @@ class ProjectService {
     if (policy.idOf(project.owner) === String(userId)) {
       throw AppError.badRequest('The project owner cannot be removed');
     }
-    await this.issues.unassignUserInProject(id, userId);
-    return this.projects.removeMember(id, userId);
+    return this.runInTransaction(async (session) => {
+      await this.issues.unassignUserInProject(id, userId, session);
+      return this.projects.removeMember(id, userId, session);
+    });
   }
 }
 

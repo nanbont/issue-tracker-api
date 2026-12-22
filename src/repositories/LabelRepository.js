@@ -11,8 +11,8 @@ class LabelRepository {
     return Label.find(filter).select('_id');
   }
   updateById(id, data) { return Label.findByIdAndUpdate(id, data, { new: true, runValidators: true }); }
-  deleteById(id) { return Label.findByIdAndDelete(id); }
-  deleteByProject(projectId) { return Label.deleteMany({ project: projectId }); }
+  deleteById(id, session) { return Label.findByIdAndDelete(id, { session }); }
+  deleteByProject(projectId, session) { return Label.deleteMany({ project: projectId }, { session }); }
 }
 
 module.exports = LabelRepository;

@@ -2,10 +2,11 @@ const AppError = require('../utils/AppError');
 const policy = require('./accessPolicy');
 
 class LabelService {
-  constructor({ labelRepository, projectRepository, issueRepository }) {
+  constructor({ labelRepository, projectRepository, issueRepository, runInTransaction }) {
     this.labels = labelRepository;
     this.projects = projectRepository;
     this.issues = issueRepository;
+    this.runInTransaction = runInTransaction;
   }
 
   
@@ -62,8 +63,10 @@ class LabelService {
   async remove(user, labelId) {
     const { project } = await this._labelWithProject(labelId);
     policy.assertCanManage(project, user);
-    await this.issues.pullLabel(labelId);
-    await this.labels.deleteById(labelId);
+    await this.runInTransaction(async (session) => {
+      await this.issues.pullLabel(labelId, session);
+      await this.labels.deleteById(labelId, session);
+    });
   }
 }
 
