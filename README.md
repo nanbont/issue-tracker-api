@@ -9,6 +9,8 @@ A REST API for tracking issues and tasks in team projects, built with Node.js, E
 
 Teams create projects, report issues, assign them, discuss them in comments and follow them from `open` to `closed`. What each person can see and change depends on their role and on the projects they belong to.
 
+**[Try the API online](https://issue-tracker-api-8025.onrender.com/api/docs)** · **[Read the implementation manual (PDF)](docs/Implementation-Manual.pdf)**
+
 ## Features
 
 - **Accounts:** registration, login and logout with JSON Web Tokens (JWT)
@@ -21,7 +23,7 @@ Teams create projects, report issues, assign them, discuss them in comments and 
 
 ## Contents
 
-[Architecture](#architecture) · [Data model](#data-model) · [Getting started](#getting-started) · [Tests](#tests) · [User roles](#user-roles) · [Example usage](#example-usage) · [API overview](#api-overview) · [Security](#security) · [Project structure](#project-structure) · [Git workflow](#git-workflow) · [Troubleshooting](#troubleshooting) · [Authors](#authors) · [License](#license)
+[Architecture](#architecture) · [Data model](#data-model) · [Getting started](#getting-started) · [Tests](#tests) · [User roles](#user-roles) · [Example usage](#example-usage) · [API documentation](#api-documentation) · [API overview](#api-overview) · [Security](#security) · [Project structure](#project-structure) · [Git workflow](#git-workflow) · [Troubleshooting](#troubleshooting) · [Authors](#authors) · [License](#license)
 
 ## Architecture
 
@@ -216,6 +218,33 @@ curl -s -X POST localhost:3000/api/projects \
 
 For a longer tour with successful and refused requests, run `node scripts/demo.js`.
 
+## API documentation
+
+The API is documented with OpenAPI and can be tried in the browser with Swagger UI.
+
+**[Open the live Swagger UI](https://issue-tracker-api-8025.onrender.com/api/docs)** (the free server sleeps when unused, so the first visit can take about a minute)
+
+1. Open `POST /auth/login`, click **Try it out** and send a sample account:
+
+   ```json
+   { "email": "sanjay@example.com", "password": "Password123" }
+   ```
+
+2. Copy the `token` from the response, click **Authorize** at the top of the page and paste it.
+3. Try any other request, for example `GET /issues`.
+
+When the project runs locally, the same page is at http://localhost:3000/api/docs.
+
+![Swagger UI with the list of endpoints](docs/images/swagger-overview.png)
+
+Searching for open bugs that contain the word "login":
+
+![GET /issues with the filters filled in](docs/images/swagger-request.jpg)
+
+The response with the matching issue:
+
+![Response with status 200 and the matching issue](docs/images/swagger-response.jpg)
+
 ## API overview
 
 All paths start with `/api`. Every endpoint in this table except register and login needs the header `Authorization: Bearer <token>`.
@@ -244,7 +273,7 @@ All paths start with `/api`. Every endpoint in this table except register and lo
 - **`PATCH` or `PUT`:** `PATCH` changes only the fields you send. `PUT` replaces the editable fields, and those left out return to their defaults. If the user may not set status, priority and assignee, `PUT` leaves those three unchanged.
 - **Errors:** all errors use the same JSON format with a clear message, and validation errors also list the invalid fields. The main status codes are 400, 401, 403, 404, 409 and 429.
 
-The full reference is at `/api/docs`, generated from [`src/docs/openapi.yaml`](src/docs/openapi.yaml).
+The full reference is in [Swagger UI](#api-documentation), generated from [`src/docs/openapi.yaml`](src/docs/openapi.yaml).
 
 ## Security
 
@@ -276,7 +305,7 @@ src/
 ├── app.js          Express application
 ├── container.js    dependency injection
 └── server.js       entry point
-docs/diagrams/      data model diagram
+docs/               manual, data model diagram and screenshots
 public/             static landing page
 scripts/            indexes, sample data and demo
 tests/              unit and integration tests
