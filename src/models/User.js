@@ -15,7 +15,11 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.set('toJSON', {
-  transform: (doc, ret) => { delete ret.passwordHash; delete ret.__v; return ret; },
+  transform(doc, ret) {
+    delete ret.passwordHash;
+    delete ret.__v;
+    return ret;
+  },
 });
 
 module.exports = mongoose.model('User', userSchema);

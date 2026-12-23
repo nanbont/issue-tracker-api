@@ -1,6 +1,5 @@
 const AppError = require('../utils/AppError');
 
-
 function validate(schema, source = 'body') {
   return function validateMiddleware(req, res, next) {
     const options = { abortEarly: false, stripUnknown: true, convert: true };

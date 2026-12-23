@@ -1,7 +1,7 @@
 const { Joi, text, pagination } = require('./common');
 const { ROLES } = require('../models/constants');
 
-const allRoles = Object.values(ROLES); 
+const allRoles = Object.values(ROLES);
 
 module.exports = {
   list: Joi.object({

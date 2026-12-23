@@ -8,7 +8,6 @@ function createCommentRoutes(container) {
   const authenticate = container.authMiddleware.authenticate;
   const router = express.Router();
 
- 
   router.use(authenticate);
 
   router.get('/issues/:issueId/comments', validate(idParams('issueId'), 'params'), validate(commentSchemas.list, 'query'), controller.list);

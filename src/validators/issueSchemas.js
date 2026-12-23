@@ -5,7 +5,7 @@ const fullIssue = Joi.object({
   title: text().min(3).max(150).required(),
   description: text().max(5000).allow('').default(''),
   labels: Joi.array().items(objectId).max(20).unique().default([]),
-  
+
   priority: Joi.string().valid(...ISSUE_PRIORITIES),
   status: Joi.string().valid(...ISSUE_STATUSES),
   assignee: objectId.allow(null),

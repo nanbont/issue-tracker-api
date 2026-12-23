@@ -1,4 +1,3 @@
-
 const { connectDb, disconnectDb } = require('../src/config/db');
 const models = require('../src/models');
 

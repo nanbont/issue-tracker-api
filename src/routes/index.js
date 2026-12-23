@@ -5,7 +5,6 @@ const createIssueRoutes = require('./issueRoutes');
 const createCommentRoutes = require('./commentRoutes');
 const createUserRoutes = require('./userRoutes');
 
-
 function createRoutes(container) {
   const router = express.Router();
   router.use('/auth', createAuthRoutes(container));

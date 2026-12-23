@@ -8,7 +8,6 @@ function createAuthRoutes(container) {
   const authenticate = container.authMiddleware.authenticate;
   const router = express.Router();
 
-  
   let maxTries = 30;
   if (process.env.NODE_ENV === 'test') {
     maxTries = 10000;

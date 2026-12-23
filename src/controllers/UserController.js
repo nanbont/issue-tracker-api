@@ -9,13 +9,11 @@ class UserController {
     this.remove = asyncHandler(this.remove.bind(this));
   }
 
-  
   async list(req, res) {
     const { items, meta } = await this.users.list(req.validatedQuery);
     res.json({ data: items, meta });
   }
 
-  
   async get(req, res) {
     const user = await this.users.get(req.params.id);
     res.json({ data: user });
@@ -26,7 +24,6 @@ class UserController {
     res.json({ data: user });
   }
 
-  
   async remove(req, res) {
     await this.users.remove(req.user, req.params.id);
     res.status(204).end();

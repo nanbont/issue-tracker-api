@@ -159,7 +159,7 @@ npm test
 npm test -- tests/integration/issues.test.js
 ```
 
-The first command runs the whole suite and the second runs one file. MongoDB must be running.
+The first command runs the whole suite and the second runs one file. MongoDB must be running. `npm run lint` checks the code style with ESLint.
 
 | Folder | What it covers |
 |---|---|

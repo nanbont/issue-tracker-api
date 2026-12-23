@@ -27,11 +27,13 @@ class IssueRepository {
   unassignUserInProject(projectId, userId, session) {
     return Issue.updateMany({ project: projectId, assignee: userId }, { $set: { assignee: null } }, { session });
   }
+
   unassignUserEverywhere(userId, session) { return Issue.updateMany({ assignee: userId }, { $set: { assignee: null } }, { session }); }
   pullLabel(labelId, session) { return Issue.updateMany({ labels: labelId }, { $pull: { labels: labelId } }, { session }); }
   addAttachment(id, attachment) {
     return Issue.findByIdAndUpdate(id, { $push: { attachments: attachment } }, { new: true, runValidators: true }).populate(POPULATE);
   }
+
   async removeAttachment(id, attachmentId) {
     const issue = await Issue.findById(id);
     issue.attachments = issue.attachments.filter((a) => String(a._id) !== String(attachmentId));

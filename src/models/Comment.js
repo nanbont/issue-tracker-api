@@ -1,7 +1,6 @@
 const mongoose = require('mongoose');
 const { Schema } = mongoose;
 
-
 const commentSchema = new Schema(
   {
     issue: { type: Schema.Types.ObjectId, ref: 'Issue', required: true, index: true },

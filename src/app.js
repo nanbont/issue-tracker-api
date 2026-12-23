@@ -1,18 +1,19 @@
+const path = require('path');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const mongoSanitize = require('express-mongo-sanitize');
 const morgan = require('morgan');
+const swaggerUi = require('swagger-ui-express');
+const YAML = require('yamljs');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const buildContainer = require('./container');
 const createRoutes = require('./routes');
-const path = require('path');
-const swaggerUi = require('swagger-ui-express');
-const YAML = require('yamljs');
+
 function createApp() {
   const app = express();
 
-    const openapi = YAML.load(path.join(__dirname, 'docs', 'openapi.yaml'));
+  const openapi = YAML.load(path.join(__dirname, 'docs', 'openapi.yaml'));
   app.use('/api/docs', helmet({ contentSecurityPolicy: false }), swaggerUi.serve, swaggerUi.setup(openapi, { customSiteTitle: 'Issue Tracker API' }));
   app.get('/api/openapi.json', function openapiJson(req, res) {
     res.json(openapi);
@@ -24,24 +25,19 @@ function createApp() {
   app.use(express.json({ limit: '100kb' }));
   app.use(mongoSanitize());
 
-
   if (process.env.NODE_ENV !== 'test') {
     app.use(morgan('dev'));
   }
 
- 
-    app.use(express.static(path.join(__dirname, '..', 'public')));
+  app.use(express.static(path.join(__dirname, '..', 'public')));
 
   app.get('/api/health', function health(req, res) {
     res.json({ status: 'ok', uptime: process.uptime() });
   });
 
-
   app.use('/api', createRoutes(buildContainer()));
 
   app.use(notFoundHandler);
-
-  
   app.use(errorHandler);
 
   return app;

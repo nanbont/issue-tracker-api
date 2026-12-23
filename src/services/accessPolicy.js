@@ -1,7 +1,6 @@
 const AppError = require('../utils/AppError');
 const { ROLES } = require('../models/constants');
 
-
 function idOf(value) {
   if (value && value._id) {
     return String(value._id);

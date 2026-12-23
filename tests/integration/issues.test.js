@@ -4,7 +4,6 @@ beforeAll(setupDb);
 beforeEach(resetDb);
 afterAll(teardownDb);
 
-
 function valuesOf(items, field) {
   const values = [];
   for (const item of items) {
@@ -12,7 +11,6 @@ function valuesOf(items, field) {
   }
   return values;
 }
-
 
 function make(s, who, body) {
   return api().post(`/api/projects/${s.project._id}/issues`).set(who.auth).send(body);

@@ -11,7 +11,7 @@ async function seed() {
   await Promise.all([User, Project, Issue, Comment, Label, RevokedToken].map((m) => m.deleteMany({})));
   const passwordHash = await bcrypt.hash(PASSWORD, env.bcryptRounds);
 
-  const [nanbon, adonai, leila, sanjay, matteo, giuseppe, luca, leo] = await User.create([
+  const [, adonai, leila, sanjay, matteo, giuseppe, luca, leo] = await User.create([
     { name: 'Nanbon Admin', email: 'nanbon@example.com', role: 'admin', passwordHash },
     { name: 'Adonai Manager', email: 'adonai@example.com', role: 'project_manager', passwordHash },
     { name: 'Leila Manager', email: 'leila@example.com', role: 'project_manager', passwordHash },
@@ -65,7 +65,6 @@ async function seed() {
   console.log('  sanjay, matteo, luca @example.com (members of WEB; matteo is also in MOB)');
   console.log('  giuseppe, leo @example.com (members of MOB)');
   await disconnectDb();
-  void nanbon;
 }
 
 seed().catch((e) => { console.error(e.message); process.exit(1); });

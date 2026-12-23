@@ -2,7 +2,6 @@ const mongoose = require('mongoose');
 const { Schema } = mongoose;
 const { ISSUE_STATUSES, ISSUE_PRIORITIES } = require('./constants');
 
-
 const attachmentSchema = new Schema(
   {
     filename: { type: String, required: true, trim: true, maxlength: 255 },
@@ -20,12 +19,12 @@ const issueSchema = new Schema(
     description: { type: String, trim: true, maxlength: 5000, default: '' },
     status: { type: String, enum: ISSUE_STATUSES, default: 'open', index: true },
     priority: { type: String, enum: ISSUE_PRIORITIES, default: 'medium' },
-    
+
     project: { type: Schema.Types.ObjectId, ref: 'Project', required: true, index: true },
     reporter: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     assignee: { type: Schema.Types.ObjectId, ref: 'User', default: null, index: true },
     labels: [{ type: Schema.Types.ObjectId, ref: 'Label' }],
-    
+
     attachments: { type: [attachmentSchema], default: [] },
   },
   { timestamps: true }

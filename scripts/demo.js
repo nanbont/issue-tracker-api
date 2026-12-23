@@ -1,4 +1,3 @@
-
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const PASSWORD = 'Password123';
 let n = 0;
@@ -24,10 +23,10 @@ async function call(title, method, path, options) {
   });
 
   const text = await res.text();
-  let json = null;
+  let json;
   try {
     json = text ? JSON.parse(text) : null;
-  } catch (e) {
+  } catch {
     json = text;
   }
 

@@ -2,7 +2,6 @@ const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
 
 function createAuthMiddleware(authService) {
- 
   async function checkToken(req, res, next) {
     const header = req.headers.authorization || '';
     const parts = header.split(' ');
@@ -20,7 +19,6 @@ function createAuthMiddleware(authService) {
   }
   const authenticate = asyncHandler(checkToken);
 
- 
   function requireRole(...roles) {
     return function checkRole(req, res, next) {
       if (!req.user) {
