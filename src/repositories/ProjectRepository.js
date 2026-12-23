@@ -18,15 +18,15 @@ class ProjectRepository {
   }
 
   updateById(id, data) {
-    return Project.findByIdAndUpdate(id, data, { new: true, runValidators: true }).populate('owner members', 'name email role');
+    return Project.findByIdAndUpdate(id, data, { returnDocument: 'after', runValidators: true }).populate('owner members', 'name email role');
   }
 
   addMember(id, userId) {
-    return Project.findByIdAndUpdate(id, { $addToSet: { members: userId } }, { new: true }).populate('owner members', 'name email role');
+    return Project.findByIdAndUpdate(id, { $addToSet: { members: userId } }, { returnDocument: 'after' }).populate('owner members', 'name email role');
   }
 
   removeMember(id, userId, session) {
-    return Project.findByIdAndUpdate(id, { $pull: { members: userId } }, { new: true, session }).populate('owner members', 'name email role');
+    return Project.findByIdAndUpdate(id, { $pull: { members: userId } }, { returnDocument: 'after', session }).populate('owner members', 'name email role');
   }
 
   deleteById(id, session) { return Project.findByIdAndDelete(id, { session }); }
