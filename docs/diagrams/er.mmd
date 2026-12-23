@@ -15,6 +15,7 @@ erDiagram
         string email UK
         string passwordHash "bcrypt, select:false"
         string role "member|project_manager|admin"
+        date deletedAt "set when the account is deleted"
     }
     PROJECT {
         ObjectId _id PK

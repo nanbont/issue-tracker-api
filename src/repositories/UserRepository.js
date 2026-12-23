@@ -1,26 +1,39 @@
 const User = require('../models/User');
+const { ROLES } = require('../models/constants');
+
+const ACTIVE = { deletedAt: null };
 
 class UserRepository {
   create(data) { return User.create(data); }
-  findById(id) { return User.findById(id); }
+  findById(id) { return User.findOne({ _id: id, ...ACTIVE }); }
   findByEmail(email) { return User.findOne({ email }); }
   findByEmailWithPassword(email) { return User.findOne({ email }).select('+passwordHash'); }
-  findByIds(ids) { return User.find({ _id: { $in: ids } }); }
   async list({ filter = {}, skip = 0, limit = 20 } = {}) {
+    const activeFilter = { ...filter, ...ACTIVE };
     const [items, total] = await Promise.all([
-      User.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
-      User.countDocuments(filter),
+      User.find(activeFilter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      User.countDocuments(activeFilter),
     ]);
     return { items, total };
   }
 
   async updateById(id, data) {
     await User.updateOne({ _id: id }, data, { runValidators: true });
-    return User.findById(id);
+    return this.findById(id);
   }
 
-  deleteById(id, session) { return User.deleteOne({ _id: id }, { session }); }
-  countByRole(role) { return User.countDocuments({ role }); }
+  anonymizeById(id, session) {
+    const anonymous = {
+      name: 'Deleted user',
+      email: `deleted-${id}@deleted.invalid`,
+      passwordHash: 'deleted',
+      role: ROLES.MEMBER,
+      deletedAt: new Date(),
+    };
+    return User.updateOne({ _id: id }, anonymous, { session });
+  }
+
+  countByRole(role) { return User.countDocuments({ role, ...ACTIVE }); }
 }
 
 module.exports = UserRepository;

@@ -98,12 +98,12 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     patch:
       tags: [Projects]
-      summary: Update a project (owner manager or admin)
+      summary: Update a project or transfer it to a new owner (owner manager or admin)
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, properties: { name: { type: string }, description: { type: string } } }
+            schema: { type: object, properties: { name: { type: string }, description: { type: string }, owner: { type: string, description: Id of a manager or admin in the project team } } }
       responses:
         '200': { description: OK }
         '400': { $ref: '#/components/responses/ValidationError' }
@@ -373,10 +373,13 @@ paths:
             schema: { type: object, properties: { name: { type: string }, role: { type: string, enum: [member, project_manager, admin] } } }
       responses:
         '200': { description: OK }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: User still owns projects and cannot become a member }
     delete:
       tags: [Users (admin)]
-      summary: Delete a user (admin only; not yourself, not owners of projects)
+      summary: Delete a user (admin only; not yourself, not owners of projects). Their issues and comments stay and show "Deleted user".
       responses:
         '204': { description: Deleted }
         '403': { $ref: '#/components/responses/Forbidden' }

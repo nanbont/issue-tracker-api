@@ -1,4 +1,4 @@
-const { setupDb, resetDb, teardownDb, api, scenario } = require('../helpers');
+const { setupDb, resetDb, teardownDb, api, createUser, scenario } = require('../helpers');
 
 beforeAll(setupDb);
 beforeEach(resetDb);
@@ -111,5 +111,27 @@ describe('Projects', function () {
     expect((await api().post(`/api/projects/${project._id}/labels`).set(manager.auth).send({ name: 'y', color: 'red' })).status).toBe(400);
     const list = await api().get(`/api/projects/${project._id}/labels`).set(member.auth);
     expect(list.body.data).toHaveLength(1);
+  });
+
+  test('the owner transfers a project to another manager in the team (200) and loses control of it (403)', async function () {
+    const s = await scenario();
+    const next = await createUser('project_manager', 'Next Manager');
+    const url = `/api/projects/${s.project._id}`;
+    const nextId = String(next.user._id);
+    expect((await api().patch(url).set(s.manager.auth).send({ owner: nextId })).status).toBe(400);
+    await api().post(`${url}/members`).set(s.manager.auth).send({ userId: nextId });
+    const res = await api().patch(url).set(s.manager.auth).send({ owner: nextId });
+    expect(res.status).toBe(200);
+    expect(res.body.data.owner.name).toBe('Next Manager');
+    expect((await api().patch(url).set(s.manager.auth).send({ name: 'Not mine' })).status).toBe(403);
+    expect((await api().patch(url).set(next.auth).send({ name: 'Mine now' })).status).toBe(200);
+  });
+
+  test('a project cannot be transferred to an ordinary member (400) or by one (403)', async function () {
+    const s = await scenario();
+    const url = `/api/projects/${s.project._id}`;
+    const memberId = String(s.member.user._id);
+    expect((await api().patch(url).set(s.manager.auth).send({ owner: memberId })).status).toBe(400);
+    expect((await api().patch(url).set(s.member.auth).send({ owner: memberId })).status).toBe(403);
   });
 });
