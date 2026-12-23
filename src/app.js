@@ -6,12 +6,14 @@ const mongoSanitize = require('express-mongo-sanitize');
 const morgan = require('morgan');
 const swaggerUi = require('swagger-ui-express');
 const YAML = require('yamljs');
+const config = require('./config/env');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const buildContainer = require('./container');
 const createRoutes = require('./routes');
 
 function createApp() {
   const app = express();
+  app.set('trust proxy', config.trustProxy);
 
   const openapi = YAML.load(path.join(__dirname, 'docs', 'openapi.yaml'));
   app.use('/api/docs', helmet({ contentSecurityPolicy: false }), swaggerUi.serve, swaggerUi.setup(openapi, { customSiteTitle: 'Issue Tracker API' }));
@@ -20,12 +22,12 @@ function createApp() {
   });
 
   app.use(helmet());
-  app.use(cors());
+  app.use(cors({ origin: config.corsOrigin }));
 
   app.use(express.json({ limit: '100kb' }));
   app.use(mongoSanitize());
 
-  if (process.env.NODE_ENV !== 'test') {
+  if (config.nodeEnv !== 'test') {
     app.use(morgan('dev'));
   }
 

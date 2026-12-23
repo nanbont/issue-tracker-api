@@ -58,7 +58,7 @@ erDiagram
 ```
 
 - **Referenced:** users, projects, issues, comments and labels have their own collections, because they are shared, queried separately or can grow without a limit.
-- **Embedded:** attachment metadata is stored inside its issue, because it is small and always read with it.
+- **Embedded:** attachment metadata is stored inside its issue, because it is small, limited to 20 entries and always read with it.
 
 The diagram with all fields is in [`docs/diagrams/er.mmd`](docs/diagrams/er.mmd).
 
@@ -97,9 +97,11 @@ The second command prints a random secret. Copy it into `.env` as the value of `
 | `PORT` | HTTP port | `3000` |
 | `MONGODB_URI` | Application database | `mongodb://127.0.0.1:27017/issue_tracker` |
 | `MONGODB_URI_TEST` | Test database, **erased by every test run** | `mongodb://127.0.0.1:27017/issue_tracker_test` |
-| `JWT_SECRET` | Key that signs the login tokens | required |
+| `JWT_SECRET` | Key that signs the login tokens. In production it must be random and have at least 32 characters | required |
 | `JWT_EXPIRES_IN` | Token lifetime | `2h` |
 | `BCRYPT_ROUNDS` | Password hashing cost | `12` |
+| `CORS_ORIGIN` | Websites that may call the API from a browser, separated by commas | empty, which allows all |
+| `TRUST_PROXY` | Number of proxies in front of the API, so that the login limit counts each visitor separately | `0` |
 
 `.env` is ignored by Git and must never be committed.
 
@@ -289,7 +291,7 @@ The full reference is in [Swagger UI](#api-documentation), generated from [`src/
 | NoSQL injection | Joi validates input, and MongoDB operators are removed from requests |
 | Cross-site scripting (XSS) | HTML tags are removed from text, and Helmet sets secure headers |
 | Unsafe file uploads | The API accepts no files, only metadata such as name and URL |
-| Leaked secrets | Secrets are read from `.env`, which Git ignores |
+| Leaked secrets | Secrets are read from `.env`, which Git ignores. In production the API refuses to start with the example secret |
 
 ## Project structure
 
@@ -324,6 +326,7 @@ tests/              unit and integration tests
 |---|---|
 | `connect ECONNREFUSED 127.0.0.1:27017` | MongoDB is not running. Run `docker start mongo-dev` |
 | `Missing required environment variable JWT_SECRET` | Create `.env` as shown in step 2 |
+| `JWT_SECRET must be a random value` | The example or a short secret is used in production. Create one as shown in step 2 |
 | `EADDRINUSE` | Port 3000 is in use. Stop the other program or change `PORT` |
 | Cannot connect to Atlas | Allow your IP address in Atlas and URL-encode the password in the connection string |
 
