@@ -10,6 +10,7 @@ const userSchema = new mongoose.Schema(
     },
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: Object.values(ROLES), default: ROLES.MEMBER },
+    deletedAt: { type: Date },
   },
   { timestamps: true }
 );

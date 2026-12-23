@@ -65,7 +65,7 @@ describe('Transactions - a failed delete changes nothing', function () {
 
   test('user delete', async function () {
     const s = await projectWithData();
-    failOn(User, 'deleteOne');
+    failOn(User, 'updateOne');
     const res = await api().delete(`/api/users/${s.member.user._id}`).set(s.admin.auth);
     expect(res.status).toBe(500);
     if (!canRollBack) return;

@@ -176,6 +176,9 @@ The first command runs the whole suite and the second runs one file. MongoDB mus
 
 New accounts are always Members. Only an administrator can change a role.
 
+- **Projects always have a manager:** a user who owns projects cannot be deleted or changed to Member. Transfer the project first with `PATCH /projects/:id` and the new `owner`.
+- **Deleting a user** removes their name, email and password and closes the account. Their issues and comments stay and show "Deleted user".
+
 ## Example usage
 
 With the server running and the sample data loaded, log in as a member and keep the token:

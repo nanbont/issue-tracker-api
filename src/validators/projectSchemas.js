@@ -23,6 +23,7 @@ module.exports = {
   update: Joi.object({
     name: text().min(2).max(100),
     description: text().max(1000).allow(''),
+    owner: objectId,
   }).min(1),
   list: Joi.object({ q: text().max(100), ...pagination }),
   addMember: Joi.object({ userId: objectId.required() }),

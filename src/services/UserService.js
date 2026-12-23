@@ -11,6 +11,13 @@ class UserService {
     this.runInTransaction = runInTransaction;
   }
 
+  async _assertOwnsNoProjects(id) {
+    const ownedProjects = await this.projects.findByOwner(id);
+    if (ownedProjects.length > 0) {
+      throw AppError.conflict('User still owns projects. Transfer or delete the projects first.');
+    }
+  }
+
   async list(query) {
     const filter = {};
     if (query.role) {
@@ -39,6 +46,9 @@ class UserService {
     if (isChangingOwnRole && data.role !== ROLES.ADMIN) {
       throw AppError.badRequest('Administrators cannot remove their own admin role');
     }
+    if (data.role === ROLES.MEMBER) {
+      await this._assertOwnsNoProjects(id);
+    }
     return this.users.updateById(id, data);
   }
 
@@ -49,10 +59,7 @@ class UserService {
       throw AppError.badRequest('You cannot delete your own account');
     }
 
-    const ownedProjects = await this.projects.findByOwner(id);
-    if (ownedProjects.length > 0) {
-      throw AppError.conflict('User still owns projects. Delete the projects first.');
-    }
+    await this._assertOwnsNoProjects(id);
 
     if (target.role === ROLES.ADMIN) {
       const adminCount = await this.users.countByRole(ROLES.ADMIN);
@@ -64,7 +71,7 @@ class UserService {
     await this.runInTransaction(async (session) => {
       await this.projects.removeMemberEverywhere(id, session);
       await this.issues.unassignUserEverywhere(id, session);
-      await this.users.deleteById(id, session);
+      await this.users.anonymizeById(id, session);
     });
   }
 }

@@ -1,5 +1,6 @@
 const AppError = require('../utils/AppError');
 const policy = require('./accessPolicy');
+const { ROLES } = require('../models/constants');
 const { toSkipLimit, meta } = require('../utils/pagination');
 const escapeRegex = require('../utils/escapeRegex');
 
@@ -11,6 +12,13 @@ class ProjectService {
     this.comments = commentRepository;
     this.labels = labelRepository;
     this.runInTransaction = runInTransaction;
+  }
+
+  async _assertNewOwner(project, ownerId) {
+    const newOwner = await this.users.findById(ownerId);
+    if (!newOwner || !policy.isMember(project, newOwner) || newOwner.role === ROLES.MEMBER) {
+      throw AppError.badRequest('The new owner must be a project manager or administrator in the project team');
+    }
   }
 
   async list(user, query) {
@@ -52,6 +60,9 @@ class ProjectService {
   async update(user, id, data) {
     const project = await this.get(user, id);
     policy.assertCanManage(project, user);
+    if (data.owner) {
+      await this._assertNewOwner(project, data.owner);
+    }
     return this.projects.updateById(id, data);
   }
 
