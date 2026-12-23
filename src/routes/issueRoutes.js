@@ -5,10 +5,7 @@ const { idParams } = require('../validators/projectSchemas');
 
 function createIssueRoutes(container) {
   const controller = container.issueController;
-  const authenticate = container.authMiddleware.authenticate;
   const router = express.Router();
-
-  router.use(authenticate);
 
   router.get('/projects/:projectId/issues', validate(idParams('projectId'), 'params'), validate(issueSchemas.list, 'query'), controller.listByProject);
   router.post('/projects/:projectId/issues', validate(idParams('projectId'), 'params'), validate(issueSchemas.create), controller.create);

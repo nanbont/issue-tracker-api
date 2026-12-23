@@ -5,12 +5,9 @@ const { ROLES } = require('../models/constants');
 
 function createProjectRoutes(container) {
   const controller = container.projectController;
-  const authenticate = container.authMiddleware.authenticate;
   const requireRole = container.authMiddleware.requireRole;
   const idParams = projectSchemas.idParams;
   const router = express.Router();
-
-  router.use(authenticate);
 
   router.get('/projects', validate(projectSchemas.list, 'query'), controller.list);
 

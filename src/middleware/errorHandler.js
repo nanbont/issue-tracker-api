@@ -25,7 +25,7 @@ function errorHandler(err, req, res, next) {
   } else if (err.type === 'entity.too.large') {
     status = 413;
     message = 'Request body too large';
-  } else if (!err.isOperational) {
+  } else if (!err.isOperational && status >= 500) {
     status = 500;
     message = 'Internal server error';
     if (process.env.NODE_ENV !== 'test') console.error(err);

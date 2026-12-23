@@ -5,10 +5,7 @@ const { idParams } = require('../validators/projectSchemas');
 
 function createCommentRoutes(container) {
   const controller = container.commentController;
-  const authenticate = container.authMiddleware.authenticate;
   const router = express.Router();
-
-  router.use(authenticate);
 
   router.get('/issues/:issueId/comments', validate(idParams('issueId'), 'params'), validate(commentSchemas.list, 'query'), controller.list);
   router.post('/issues/:issueId/comments', validate(idParams('issueId'), 'params'), validate(commentSchemas.body), controller.create);
