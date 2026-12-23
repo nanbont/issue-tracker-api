@@ -11,7 +11,7 @@ class IssueRepository {
   create(data) { return Issue.create(data); }
   findById(id) { return Issue.findById(id).populate(POPULATE); }
   findByIdRaw(id) { return Issue.findById(id); }
-  updateById(id, data) { return Issue.findByIdAndUpdate(id, data, { new: true, runValidators: true }).populate(POPULATE); }
+  updateById(id, data) { return Issue.findByIdAndUpdate(id, data, { returnDocument: 'after', runValidators: true }).populate(POPULATE); }
   deleteById(id, session) { return Issue.findByIdAndDelete(id, { session }); }
 
   async list({ filter = {}, skip = 0, limit = 20, sort = { createdAt: -1 } }) {
@@ -31,7 +31,7 @@ class IssueRepository {
   unassignUserEverywhere(userId, session) { return Issue.updateMany({ assignee: userId }, { $set: { assignee: null } }, { session }); }
   pullLabel(labelId, session) { return Issue.updateMany({ labels: labelId }, { $pull: { labels: labelId } }, { session }); }
   addAttachment(id, attachment) {
-    return Issue.findByIdAndUpdate(id, { $push: { attachments: attachment } }, { new: true, runValidators: true }).populate(POPULATE);
+    return Issue.findByIdAndUpdate(id, { $push: { attachments: attachment } }, { returnDocument: 'after', runValidators: true }).populate(POPULATE);
   }
 
   async removeAttachment(id, attachmentId) {

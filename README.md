@@ -68,7 +68,7 @@ The diagram with all fields is in [`docs/diagrams/er.mmd`](docs/diagrams/er.mmd)
 
 | Tool | Version |
 |---|---|
-| [Node.js](https://nodejs.org) (includes npm) | 20 or newer |
+| [Node.js](https://nodejs.org) (includes npm) | 20.19 or newer |
 | [Git](https://git-scm.com) | any recent version |
 | [Docker](https://www.docker.com), or a [MongoDB Atlas](https://www.mongodb.com/atlas) cluster | any recent version |
 

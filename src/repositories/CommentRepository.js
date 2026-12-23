@@ -14,7 +14,7 @@ class CommentRepository {
     return { items, total };
   }
 
-  updateById(id, data) { return Comment.findByIdAndUpdate(id, data, { new: true, runValidators: true }).populate(POPULATE); }
+  updateById(id, data) { return Comment.findByIdAndUpdate(id, data, { returnDocument: 'after', runValidators: true }).populate(POPULATE); }
   deleteById(id) { return Comment.findByIdAndDelete(id); }
   deleteByIssue(issueId, session) { return Comment.deleteMany({ issue: issueId }, { session }); }
   deleteByIssueIds(ids, session) { return Comment.deleteMany({ issue: { $in: ids } }, { session }); }
