@@ -161,6 +161,31 @@ describe('Issues - CRUD and business rules', function () {
   });
 });
 
+describe('Issues - attachment limit', function () {
+  test('an issue accepts 20 attachments and rejects the next one (400)', async function () {
+    const s = await scenario();
+    const issue = (await make(s, s.member, { title: 'Many attachments' })).body.data;
+    const url = `/api/issues/${issue._id}/attachments`;
+    const file = { filename: 'shot.png', url: 'https://example.com/shot.png' };
+    for (let i = 0; i < 20; i += 1) {
+      expect((await api().post(url).set(s.member.auth).send(file)).status).toBe(201);
+    }
+    const res = await api().post(url).set(s.member.auth).send(file);
+    expect(res.status).toBe(400);
+    expect((await api().get(`/api/issues/${issue._id}`).set(s.member.auth)).body.data.attachments).toHaveLength(20);
+  });
+
+  test('another member cannot add or remove attachments (403)', async function () {
+    const s = await scenario();
+    const issue = (await make(s, s.member, { title: 'With attachment' })).body.data;
+    const url = `/api/issues/${issue._id}/attachments`;
+    const file = { filename: 'shot.png', url: 'https://example.com/shot.png' };
+    const added = await api().post(url).set(s.member.auth).send(file);
+    expect((await api().post(url).set(s.member2.auth).send(file)).status).toBe(403);
+    expect((await api().delete(`${url}/${added.body.data.attachments[0]._id}`).set(s.member2.auth)).status).toBe(403);
+  });
+});
+
 describe('Issues - filtering and search', function () {
   async function seedIssues() {
     const s = await scenario();

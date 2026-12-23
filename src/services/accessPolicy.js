@@ -39,6 +39,10 @@ function canViewProject(project, user) {
   return isAdmin(user) || isMember(project, user);
 }
 
+function canEditIssue(issue, project, user) {
+  return idOf(issue.reporter) === idOf(user._id) || canManageProject(project, user);
+}
+
 function assertCanView(project, user) {
   if (!canViewProject(project, user)) {
     throw AppError.notFound('Project not found');
@@ -52,4 +56,6 @@ function assertCanManage(project, user) {
   }
 }
 
-module.exports = { idOf, isAdmin, isOwner, isMember, canManageProject, canViewProject, assertCanView, assertCanManage };
+module.exports = {
+  idOf, isAdmin, isOwner, isMember, canManageProject, canViewProject, canEditIssue, assertCanView, assertCanManage,
+};
