@@ -1,4 +1,5 @@
 const AppError = require('../utils/AppError');
+const config = require('../config/env');
 
 function notFoundHandler(req, res, next) {
   next(AppError.notFound(`Route ${req.method} ${req.originalUrl} not found`));
@@ -28,7 +29,7 @@ function errorHandler(err, req, res, next) {
   } else if (!err.isOperational && status >= 500) {
     status = 500;
     message = 'Internal server error';
-    if (process.env.NODE_ENV !== 'test') console.error(err);
+    if (config.nodeEnv !== 'test') console.error(err);
   }
 
   const body = { status: 'error', message };

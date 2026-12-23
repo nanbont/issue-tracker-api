@@ -8,13 +8,9 @@ function createAuthRoutes(container) {
   const authenticate = container.authMiddleware.authenticate;
   const router = express.Router();
 
-  let maxTries = 30;
-  if (process.env.NODE_ENV === 'test') {
-    maxTries = 10000;
-  }
   const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: maxTries,
+    limit: container.config.authRateLimit,
     standardHeaders: true,
     legacyHeaders: false,
     message: { status: 'error', message: 'Too many attempts, try again later' },
