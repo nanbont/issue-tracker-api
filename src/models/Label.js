@@ -10,7 +10,6 @@ const labelSchema = new Schema(
   { timestamps: true }
 );
 
-
 labelSchema.index({ project: 1, name: 1 }, { unique: true });
 
 module.exports = mongoose.model('Label', labelSchema);

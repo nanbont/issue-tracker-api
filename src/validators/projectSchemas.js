@@ -1,6 +1,5 @@
 const { Joi, objectId, text, pagination } = require('./common');
 
-
 function idParams(...names) {
   const shape = {};
   for (const name of names) {

@@ -19,7 +19,7 @@ describe('text() HTML cleaner (unit)', function () {
   test('broken or nested tags can never become a real tag', function () {
     const attacks = ['<scr<b>ipt>alert(1)', '<<b>script>alert(1)</<b>script>', '<img src=x onerror=alert(1)', '<b <i>onclick=x>', '</p', '<!doctype'];
     for (const attack of attacks) {
-      expect(clean(attack)).not.toMatch(/<[a-z\/!?]/i);
+      expect(clean(attack)).not.toMatch(/<[a-z/!?]/i);
     }
   });
 });

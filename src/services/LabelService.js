@@ -9,7 +9,6 @@ class LabelService {
     this.runInTransaction = runInTransaction;
   }
 
-  
   async _project(id) {
     const project = await this.projects.findByIdRaw(id);
     if (!project) {
@@ -18,7 +17,6 @@ class LabelService {
     return project;
   }
 
-  
   async _labelWithProject(labelId) {
     const label = await this.labels.findById(labelId);
     if (!label) {

@@ -8,17 +8,15 @@ const { User } = require('../src/models');
 const PASSWORD = 'Password123';
 let app;
 
-
 async function setupDb() {
   await connectDb();
   const allModels = Object.values(mongoose.models);
   await Promise.all(allModels.map((model) => model.init()));
   await mongoose.connection.dropDatabase();
-  await Promise.all(allModels.map((model) => model.createIndexes())); 
+  await Promise.all(allModels.map((model) => model.createIndexes()));
   app = createApp();
   return app;
 }
-
 
 async function resetDb() {
   const collections = await mongoose.connection.db.collections();
@@ -29,16 +27,13 @@ async function resetDb() {
   await Promise.all(deletions);
 }
 
-
 function teardownDb() {
   return disconnectDb();
 }
 
-
 function api() {
   return request(app);
 }
-
 
 async function createUser(role = 'member', name = role, email = `${name.toLowerCase().replace(/\s+/g, '.')}@test.com`) {
   const passwordHash = await bcrypt.hash(PASSWORD, 4);
@@ -47,14 +42,13 @@ async function createUser(role = 'member', name = role, email = `${name.toLowerC
   return { user, token: res.body.token, auth: { Authorization: `Bearer ${res.body.token}` } };
 }
 
-
 async function scenario() {
   const admin = await createUser('admin', 'Admin');
   const manager = await createUser('project_manager', 'Manager');
   const member = await createUser('member', 'Member');
   const member2 = await createUser('member', 'Member Two');
   const outsider = await createUser('member', 'Outsider');
-  
+
   const projectRes = await api().post('/api/projects').set(manager.auth).send({ name: 'Customer Portal', key: 'PORTAL' });
   const project = projectRes.body.data;
   await api().post(`/api/projects/${project._id}/members`).set(manager.auth).send({ userId: String(member.user._id) });

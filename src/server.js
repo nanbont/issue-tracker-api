@@ -3,9 +3,8 @@ const { connectDb } = require('./config/db');
 const createApp = require('./app');
 
 async function main() {
-  await connectDb();   
+  await connectDb();
   console.log(`MongoDB connected: ${env.mongoUri.replace(/\/\/.*@/, '//***@')}`);
-
 
   const app = createApp();
   app.listen(env.port, () => console.log(`API listening on http://localhost:${env.port}`));

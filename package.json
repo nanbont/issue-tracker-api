@@ -1,18 +1,27 @@
 {
   "name": "issue-tracker-api",
   "version": "1.0.0",
+  "description": "REST API for tracking issues and tasks in team projects",
   "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "db:indexes": "node scripts/sync-indexes.js",
     "seed": "node scripts/seed.js",
-    "test": "jest --runInBand --forceExit --verbose"
+    "test": "jest --runInBand --forceExit --verbose",
+    "lint": "eslint ."
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
+  "keywords": [
+    "issue-tracker",
+    "rest-api",
+    "express",
+    "mongodb"
+  ],
+  "author": "Nanbon Tadele Alemu, Adonay Samson Gebrewold",
+  "license": "MIT",
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
@@ -29,6 +38,10 @@
     "yamljs": "^0.3.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^6.1.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "jest": "^30.5.2",
     "nodemon": "^3.1.14",
     "supertest": "^7.3.2"

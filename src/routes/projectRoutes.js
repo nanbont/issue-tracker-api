@@ -10,21 +10,17 @@ function createProjectRoutes(container) {
   const idParams = projectSchemas.idParams;
   const router = express.Router();
 
- 
   router.use(authenticate);
 
-  
   router.get('/projects', validate(projectSchemas.list, 'query'), controller.list);
-  
+
   router.post('/projects', requireRole(ROLES.PROJECT_MANAGER, ROLES.ADMIN), validate(projectSchemas.create), controller.create);
   router.get('/projects/:id', validate(idParams('id'), 'params'), controller.get);
   router.patch('/projects/:id', validate(idParams('id'), 'params'), validate(projectSchemas.update), controller.update);
   router.delete('/projects/:id', validate(idParams('id'), 'params'), controller.remove);
 
- 
   router.post('/projects/:id/members', validate(idParams('id'), 'params'), validate(projectSchemas.addMember), controller.addMember);
   router.delete('/projects/:id/members/:userId', validate(idParams('id', 'userId'), 'params'), controller.removeMember);
-
 
   router.get('/projects/:projectId/labels', validate(idParams('projectId'), 'params'), controller.listLabels);
   router.post('/projects/:projectId/labels', validate(idParams('projectId'), 'params'), validate(projectSchemas.label), controller.createLabel);

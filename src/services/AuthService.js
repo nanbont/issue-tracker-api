@@ -3,7 +3,6 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const AppError = require('../utils/AppError');
 
-
 const DUMMY_HASH = '$2a$12$C6UzMDM.H6dfI/f/IKcEeO8H3mQh0HhP0sD9g0kq7KQjzG7q0Zr1y';
 
 class AuthService {
@@ -19,7 +18,7 @@ class AuthService {
       throw AppError.conflict('E-mail is already registered');
     }
     const passwordHash = await bcrypt.hash(data.password, this.config.bcryptRounds);
-   
+
     const user = await this.users.create({
       name: data.name,
       email: data.email,
@@ -63,7 +62,7 @@ class AuthService {
     let payload;
     try {
       payload = jwt.verify(token, this.config.jwtSecret);
-    } catch (error) {
+    } catch {
       throw AppError.unauthorized('Invalid or expired token');
     }
 

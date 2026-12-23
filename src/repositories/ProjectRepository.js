@@ -11,20 +11,24 @@ class ProjectRepository {
     ]);
     return { items, total };
   }
-  
+
   async idsVisibleTo(userId) {
     const rows = await Project.find({ $or: [{ owner: userId }, { members: userId }] }).select('_id');
     return rows.map((r) => r._id);
   }
+
   updateById(id, data) {
     return Project.findByIdAndUpdate(id, data, { new: true, runValidators: true }).populate('owner members', 'name email role');
   }
+
   addMember(id, userId) {
     return Project.findByIdAndUpdate(id, { $addToSet: { members: userId } }, { new: true }).populate('owner members', 'name email role');
   }
+
   removeMember(id, userId, session) {
     return Project.findByIdAndUpdate(id, { $pull: { members: userId } }, { new: true, session }).populate('owner members', 'name email role');
   }
+
   deleteById(id, session) { return Project.findByIdAndDelete(id, { session }); }
   findByOwner(userId) { return Project.find({ owner: userId }).select('_id'); }
   removeMemberEverywhere(userId, session) { return Project.updateMany({ members: userId }, { $pull: { members: userId } }, { session }); }

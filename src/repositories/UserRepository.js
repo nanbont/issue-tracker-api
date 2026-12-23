@@ -1,6 +1,5 @@
 const User = require('../models/User');
 
-
 class UserRepository {
   create(data) { return User.create(data); }
   findById(id) { return User.findById(id); }
@@ -14,10 +13,12 @@ class UserRepository {
     ]);
     return { items, total };
   }
+
   async updateById(id, data) {
     await User.updateOne({ _id: id }, data, { runValidators: true });
     return User.findById(id);
   }
+
   deleteById(id, session) { return User.deleteOne({ _id: id }, { session }); }
   countByRole(role) { return User.countDocuments({ role }); }
 }
