@@ -10,8 +10,15 @@ function stripTags(value) {
   return withoutTags.replace(/<(?=[a-z/!?])/gi, '< ');
 }
 
+function cleanText(value, helpers) {
+  if (value.includes('\0')) {
+    return helpers.message('{{#label}} must not contain null characters');
+  }
+  return stripTags(value);
+}
+
 function text() {
-  return Joi.string().trim().custom(stripTags, 'strip HTML tags');
+  return Joi.string().trim().custom(cleanText, 'clean free text');
 }
 
 const pagination = {
