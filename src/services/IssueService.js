@@ -7,6 +7,7 @@ const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
 
 const MANAGER_FIELDS = ['status', 'priority', 'assignee'];
 const MANAGER_DEFAULTS = { status: 'open', priority: 'medium', assignee: null };
+const MAX_ATTACHMENTS = 20;
 
 class IssueService {
   constructor({ issueRepository, projectRepository, labelRepository, commentRepository, runInTransaction }) {
@@ -33,6 +34,21 @@ class IssueService {
     const project = await this._project(issue.project._id);
     policy.assertCanView(project, user);
     return { issue, project };
+  }
+
+  async _loadEditable(user, id, action) {
+    const { issue, project } = await this._load(user, id);
+    if (!policy.canEditIssue(issue, project, user)) {
+      throw AppError.forbidden(`Only the reporter or the project manager can ${action}`);
+    }
+    return { issue, project };
+  }
+
+  async _save(user, id, project, data) {
+    this._assertManagerFields(data, project, user);
+    await this._assertAssignee(project, data.assignee);
+    await this._assertLabels(project._id, data.labels);
+    return this.issues.updateById(id, data);
   }
 
   _assertManagerFields(data, project, user) {
@@ -150,32 +166,20 @@ class IssueService {
   }
 
   async update(user, id, data) {
-    const { issue, project } = await this._load(user, id);
-    const isReporter = policy.idOf(issue.reporter) === policy.idOf(user._id);
-    if (!isReporter && !policy.canManageProject(project, user)) {
-      throw AppError.forbidden('Only the reporter or the project manager can edit this issue');
-    }
-    this._assertManagerFields(data, project, user);
-    await this._assertAssignee(project, data.assignee);
-    await this._assertLabels(project._id, data.labels);
-    return this.issues.updateById(id, data);
+    const { project } = await this._loadEditable(user, id, 'edit this issue');
+    return this._save(user, id, project, data);
   }
 
   async replace(user, id, data) {
-    const { project } = await this._load(user, id);
-    let fullData = data;
+    const { project } = await this._loadEditable(user, id, 'edit this issue');
     if (policy.canManageProject(project, user)) {
-      fullData = { ...MANAGER_DEFAULTS, ...data };
+      return this._save(user, id, project, { ...MANAGER_DEFAULTS, ...data });
     }
-    return this.update(user, id, fullData);
+    return this._save(user, id, project, data);
   }
 
   async remove(user, id) {
-    const { issue, project } = await this._load(user, id);
-    const isReporter = policy.idOf(issue.reporter) === policy.idOf(user._id);
-    if (!isReporter && !policy.canManageProject(project, user)) {
-      throw AppError.forbidden('Only the reporter or the project manager can delete this issue');
-    }
+    await this._loadEditable(user, id, 'delete this issue');
     await this.runInTransaction(async (session) => {
       await this.comments.deleteByIssue(id, session);
       await this.issues.deleteById(id, session);
@@ -183,26 +187,16 @@ class IssueService {
   }
 
   async addAttachment(user, id, data) {
-    const { issue, project } = await this._load(user, id);
-    const isReporter = policy.idOf(issue.reporter) === policy.idOf(user._id);
-    if (!isReporter && !policy.canManageProject(project, user)) {
-      throw AppError.forbidden('Only the reporter or the project manager can attach files');
+    const { issue } = await this._loadEditable(user, id, 'attach files');
+    if (issue.attachments.length >= MAX_ATTACHMENTS) {
+      throw AppError.badRequest(`An issue can have at most ${MAX_ATTACHMENTS} attachments`);
     }
     return this.issues.addAttachment(id, data);
   }
 
   async removeAttachment(user, id, attachmentId) {
-    const { issue, project } = await this._load(user, id);
-    const isReporter = policy.idOf(issue.reporter) === policy.idOf(user._id);
-    if (!isReporter && !policy.canManageProject(project, user)) {
-      throw AppError.forbidden('Only the reporter or the project manager can remove attachments');
-    }
-    let attachmentExists = false;
-    for (const attachment of issue.attachments) {
-      if (String(attachment._id) === String(attachmentId)) {
-        attachmentExists = true;
-      }
-    }
+    const { issue } = await this._loadEditable(user, id, 'remove attachments');
+    const attachmentExists = issue.attachments.some((attachment) => String(attachment._id) === String(attachmentId));
     if (!attachmentExists) {
       throw AppError.notFound('Attachment not found');
     }

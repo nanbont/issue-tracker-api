@@ -134,4 +134,16 @@ describe('Projects', function () {
     expect((await api().patch(url).set(s.manager.auth).send({ owner: memberId })).status).toBe(400);
     expect((await api().patch(url).set(s.member.auth).send({ owner: memberId })).status).toBe(403);
   });
+
+  test('labels: manager edits (200), a used name is rejected (409), members cannot edit (403)', async function () {
+    const s = await scenario();
+    const url = `/api/projects/${s.project._id}/labels`;
+    const bug = (await api().post(url).set(s.manager.auth).send({ name: 'bug' })).body.data;
+    await api().post(url).set(s.manager.auth).send({ name: 'ui' });
+    const res = await api().patch(`/api/labels/${bug._id}`).set(s.manager.auth).send({ name: 'defect', color: '#ff0000' });
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ name: 'defect', color: '#ff0000' });
+    expect((await api().patch(`/api/labels/${bug._id}`).set(s.manager.auth).send({ name: 'ui' })).status).toBe(409);
+    expect((await api().patch(`/api/labels/${bug._id}`).set(s.member.auth).send({ name: 'mine' })).status).toBe(403);
+  });
 });

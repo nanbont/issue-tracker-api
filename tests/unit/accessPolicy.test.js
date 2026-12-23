@@ -22,4 +22,13 @@ describe('accessPolicy (unit)', function () {
     expect(function () { policy.assertCanView(project, otherPm); }).toThrow(expect.objectContaining({ statusCode: 404 }));
     expect(function () { policy.assertCanManage(project, member); }).toThrow(expect.objectContaining({ statusCode: 403 }));
   });
+
+  test('who can edit an issue: its reporter, the owning manager and an administrator', function () {
+    const issue = { reporter: { _id: 'u1' } };
+    expect(policy.canEditIssue(issue, project, member)).toBe(true);
+    expect(policy.canEditIssue(issue, project, owner)).toBe(true);
+    expect(policy.canEditIssue(issue, project, admin)).toBe(true);
+    expect(policy.canEditIssue(issue, project, otherPm)).toBe(false);
+    expect(policy.canEditIssue(issue, project, { _id: 'u2', role: 'member' })).toBe(false);
+  });
 });

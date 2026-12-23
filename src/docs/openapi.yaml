@@ -273,7 +273,7 @@ paths:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     post:
       tags: [Issues]
-      summary: Add attachment METADATA (no file upload)
+      summary: Add attachment metadata (no file upload, at most 20 per issue)
       requestBody:
         required: true
         content:
